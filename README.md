@@ -1,17 +1,77 @@
-# talk
+# talk — OpenAI WebRTC Audio Session
 
-A new Flutter project.
+A Flutter port of Simon Willison's
+[`openai-webrtc.html`](https://github.com/simonw/tools/blob/main/openai-webrtc.html)
+tool. It opens a live, two-way voice session with the OpenAI Realtime API over
+WebRTC: speak into your microphone, hear the model reply, and watch token
+usage, costs, transcripts and raw events update in real time.
 
-## Getting Started
+Targets **Android** and **Linux desktop**.
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+Faithful to the original web app:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Enter your OpenAI API token (stored locally, replacing `localStorage`).
+- Pick a **voice** (Ash, Ballad, Coral, Sage, Verse) and **model**
+  (`gpt-realtime-2`, `gpt-realtime-1.5`, `gpt-realtime-mini`, `gpt-realtime`).
+- Optionally paste a **document** to discuss — it is injected as the first
+  user message when the data channel opens.
+- **Start/Stop** the session and **Mute/Unmute** the microphone.
+- Live **microphone activity indicator**.
+- **Last transcript** of the model's reply.
+- Per-interaction and cumulative **token counts and cost estimates**.
+- A scrolling **event log** of the latest 50 realtime events.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## How it works
+
+`lib/realtime_session.dart` reproduces the original connection flow with
+[`flutter_webrtc`](https://pub.dev/packages/flutter_webrtc):
+
+1. Capture the microphone via `getUserMedia({audio: true})`.
+2. Create an `RTCPeerConnection`, add the mic track, and open an
+   `oai-events` data channel.
+3. `createOffer` → `setLocalDescription`.
+4. `POST` a multipart form (`sdp` + `session` JSON) to
+   `https://api.openai.com/v1/realtime/calls` with a `Bearer` token.
+5. Apply the SDP answer with `setRemoteDescription`; remote audio plays
+   automatically.
+6. Parse `response.done` events for transcripts and usage; cost math lives in
+   `lib/pricing.dart`.
+
+> The API token is sent directly to OpenAI from the device. As with the
+> original tool, the cost calculations are best-effort estimates.
+
+## Running
+
+Requires the Flutter SDK (Dart 3.12+).
+
+```bash
+flutter pub get
+```
+
+### Android
+
+```bash
+flutter run -d android
+```
+
+The microphone permission is requested at runtime. `minSdk` is raised to 23
+(required by `flutter_webrtc`).
+
+### Linux
+
+Linux desktop needs the usual Flutter Linux toolchain plus the WebRTC build
+dependencies:
+
+```bash
+sudo apt-get install -y clang cmake ninja-build pkg-config \
+  libgtk-3-dev liblzma-dev libpulse-dev
+flutter run -d linux
+```
+
+## Testing
+
+```bash
+flutter test
+```

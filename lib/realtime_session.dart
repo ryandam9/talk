@@ -1,0 +1,284 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:http/http.dart' as http;
+
+import 'pricing.dart';
+
+/// Manages a single OpenAI Realtime WebRTC audio session.
+///
+/// This is a direct port of the connection flow in the original
+/// openai-webrtc.html: capture the microphone, create an [RTCPeerConnection]
+/// with an `oai-events` data channel, exchange SDP with
+/// `https://api.openai.com/v1/realtime/calls`, and surface the resulting
+/// events to the UI.
+class RealtimeSession {
+  RealtimeSession({
+    required this.token,
+    required this.voice,
+    required this.model,
+    required this.documentText,
+    required this.onEvent,
+    required this.onResponseDone,
+    required this.onTranscript,
+    required this.onAudioLevel,
+  });
+
+  final String token;
+  final String voice;
+  final String model;
+  final String documentText;
+
+  /// Called for every JSON event received on the data channel.
+  final void Function(Map<String, dynamic> event) onEvent;
+
+  /// Called with the per-interaction token stats parsed from a
+  /// `response.done` event that carries usage information.
+  final void Function(TokenStats stats) onResponseDone;
+
+  /// Called with the latest model transcript text.
+  final void Function(String transcript) onTranscript;
+
+  /// Called periodically (0..1) with the local microphone audio level.
+  final void Function(double level) onAudioLevel;
+
+  RTCPeerConnection? _pc;
+  RTCDataChannel? _dataChannel;
+  MediaStream? _localStream;
+  MediaStream? _remoteStream;
+  Timer? _statsTimer;
+  bool _micMuted = false;
+
+  bool get isActive => _pc != null;
+  bool get micMuted => _micMuted;
+
+  static const _endpoint = 'https://api.openai.com/v1/realtime/calls';
+
+  /// Establishes the session. Throws on failure; callers should [stop] on error.
+  Future<void> start() async {
+    final pc = await createPeerConnection(<String, dynamic>{
+      'iceServers': <dynamic>[],
+    });
+    _pc = pc;
+
+    // Play back the remote audio track. flutter_webrtc routes received audio
+    // to the platform's default output automatically; we hold a reference so
+    // the stream is not garbage collected.
+    pc.onTrack = (RTCTrackEvent event) {
+      if (event.streams.isNotEmpty) {
+        _remoteStream = event.streams[0];
+      }
+    };
+
+    // Capture the microphone.
+    _localStream = await navigator.mediaDevices.getUserMedia(<String, dynamic>{
+      'audio': true,
+      'video': false,
+    });
+    for (final track in _localStream!.getTracks()) {
+      await pc.addTrack(track, _localStream!);
+    }
+
+    // Data channel for realtime events.
+    final dc = await pc.createDataChannel('oai-events', RTCDataChannelInit());
+    _dataChannel = dc;
+
+    dc.onDataChannelState = (RTCDataChannelState state) {
+      if (state == RTCDataChannelState.RTCDataChannelOpen &&
+          documentText.isNotEmpty) {
+        dc.send(
+          RTCDataChannelMessage(
+            jsonEncode(<String, dynamic>{
+              'type': 'conversation.item.create',
+              'item': <String, dynamic>{
+                'type': 'message',
+                'role': 'user',
+                'content': <dynamic>[
+                  <String, dynamic>{
+                    'type': 'input_text',
+                    'text':
+                        'The user has provided the following document. They want to '
+                        'have a conversation about it. Refer to it when answering '
+                        'their questions.\n\n<document>\n$documentText\n</document>',
+                  },
+                ],
+              },
+            }),
+          ),
+        );
+      }
+    };
+
+    dc.onMessage = (RTCDataChannelMessage message) {
+      _handleEvent(message.text);
+    };
+
+    // Offer / answer exchange with OpenAI.
+    final offer = await pc.createOffer(<String, dynamic>{});
+    await pc.setLocalDescription(offer);
+
+    final request = http.MultipartRequest('POST', Uri.parse(_endpoint))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['sdp'] = offer.sdp ?? ''
+      ..fields['session'] = jsonEncode(<String, dynamic>{
+        'type': 'realtime',
+        'model': model,
+        'audio': <String, dynamic>{
+          'output': <String, dynamic>{'voice': voice},
+        },
+      });
+
+    final streamed = await request.send();
+    final body = await streamed.stream.bytesToString();
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      throw Exception(
+        'OpenAI realtime handshake failed: ${streamed.statusCode} $body',
+      );
+    }
+
+    await pc.setRemoteDescription(RTCSessionDescription(body, 'answer'));
+
+    _startAudioLevelPolling();
+  }
+
+  void _handleEvent(String? data) {
+    if (data == null) return;
+    try {
+      final decoded = jsonDecode(data);
+      if (decoded is! Map<String, dynamic>) return;
+
+      if (decoded['type'] == 'response.done' && decoded['response'] != null) {
+        final transcript = _extractLastTranscript(decoded);
+        if (transcript != null) {
+          onTranscript(transcript);
+        }
+
+        final response = decoded['response'] as Map<String, dynamic>;
+        final usage = response['usage'];
+        if (usage is Map<String, dynamic>) {
+          final inputDetails =
+              usage['input_token_details'] as Map<String, dynamic>;
+          final outputDetails =
+              usage['output_token_details'] as Map<String, dynamic>;
+          final cachedDetails =
+              inputDetails['cached_tokens_details'] as Map<String, dynamic>;
+
+          int asInt(dynamic v) => (v as num?)?.toInt() ?? 0;
+
+          final stats = TokenStats(
+            audioInputTokens:
+                asInt(inputDetails['audio_tokens']) -
+                asInt(cachedDetails['audio_tokens']),
+            textInputTokens:
+                asInt(inputDetails['text_tokens']) -
+                asInt(cachedDetails['text_tokens']),
+            cachedInputTokens: asInt(inputDetails['cached_tokens']),
+            audioOutputTokens: asInt(outputDetails['audio_tokens']),
+            textOutputTokens: asInt(outputDetails['text_tokens']),
+          );
+          onResponseDone(stats);
+        }
+      }
+
+      onEvent(decoded);
+    } catch (_) {
+      // Mirror the original's silent catch on parse errors.
+    }
+  }
+
+  /// Walks the response output items to find the most recent transcript,
+  /// matching `extractLastTranscript` from the original app.
+  String? _extractLastTranscript(Map<String, dynamic> eventData) {
+    final response = eventData['response'];
+    if (response is! Map<String, dynamic>) return null;
+    final outputs = response['output'];
+    if (outputs is! List) return null;
+
+    for (var i = outputs.length - 1; i >= 0; i--) {
+      final item = outputs[i];
+      if (item is! Map<String, dynamic>) continue;
+      final content = item['content'];
+      if (content is! List) continue;
+
+      for (var j = content.length - 1; j >= 0; j--) {
+        final part = content[j];
+        if (part is Map<String, dynamic>) {
+          final transcript = part['transcript'];
+          if (transcript is String && transcript.trim().isNotEmpty) {
+            return transcript.trim();
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Polls getStats for the local microphone audio level so the UI can show
+  /// an activity indicator (the original used a Web Audio FFT analyser).
+  void _startAudioLevelPolling() {
+    _statsTimer = Timer.periodic(const Duration(milliseconds: 200), (_) async {
+      final pc = _pc;
+      if (pc == null) return;
+      try {
+        final reports = await pc.getStats();
+        double level = 0;
+        for (final report in reports) {
+          final values = report.values;
+          if ((report.type == 'media-source' ||
+                  report.type == 'outbound-rtp') &&
+              values['audioLevel'] is num) {
+            final l = (values['audioLevel'] as num).toDouble();
+            if (l > level) level = l;
+          }
+        }
+        onAudioLevel(level);
+      } catch (_) {
+        // Ignore stats errors.
+      }
+    });
+  }
+
+  /// Toggles the microphone mute state and returns the new state.
+  bool toggleMute() {
+    _micMuted = !_micMuted;
+    final stream = _localStream;
+    if (stream != null) {
+      for (final track in stream.getAudioTracks()) {
+        track.enabled = !_micMuted;
+      }
+    }
+    return _micMuted;
+  }
+
+  /// Tears down the session and releases all resources.
+  Future<void> stop() async {
+    _statsTimer?.cancel();
+    _statsTimer = null;
+
+    try {
+      await _dataChannel?.close();
+    } catch (_) {}
+    _dataChannel = null;
+
+    final stream = _localStream;
+    if (stream != null) {
+      for (final track in stream.getTracks()) {
+        await track.stop();
+      }
+      await stream.dispose();
+    }
+    _localStream = null;
+
+    try {
+      await _remoteStream?.dispose();
+    } catch (_) {}
+    _remoteStream = null;
+
+    try {
+      await _pc?.close();
+    } catch (_) {}
+    _pc = null;
+    _micMuted = false;
+  }
+}
