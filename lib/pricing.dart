@@ -1,5 +1,5 @@
-/// Token usage and cost calculation, ported from the original
-/// openai-webrtc.html pricing logic.
+// Token usage and cost calculation, ported from the original
+// openai-webrtc.html pricing logic.
 
 /// Token counts for a single interaction (one `response.done` event) or an
 /// accumulated session total.
