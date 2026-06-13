@@ -19,31 +19,27 @@ class TokenStats {
   final int textOutputTokens;
 
   TokenStats operator +(TokenStats other) => TokenStats(
-        audioInputTokens: audioInputTokens + other.audioInputTokens,
-        textInputTokens: textInputTokens + other.textInputTokens,
-        cachedInputTokens: cachedInputTokens + other.cachedInputTokens,
-        audioOutputTokens: audioOutputTokens + other.audioOutputTokens,
-        textOutputTokens: textOutputTokens + other.textOutputTokens,
-      );
+    audioInputTokens: audioInputTokens + other.audioInputTokens,
+    textInputTokens: textInputTokens + other.textInputTokens,
+    cachedInputTokens: cachedInputTokens + other.cachedInputTokens,
+    audioOutputTokens: audioOutputTokens + other.audioOutputTokens,
+    textOutputTokens: textOutputTokens + other.textOutputTokens,
+  );
 }
 
 /// Dollar costs derived from [TokenStats].
 class Costs {
-  const Costs({
-    this.inputCost = 0,
-    this.outputCost = 0,
-    this.totalCost = 0,
-  });
+  const Costs({this.inputCost = 0, this.outputCost = 0, this.totalCost = 0});
 
   final double inputCost;
   final double outputCost;
   final double totalCost;
 
   Costs operator +(Costs other) => Costs(
-        inputCost: inputCost + other.inputCost,
-        outputCost: outputCost + other.outputCost,
-        totalCost: totalCost + other.totalCost,
-      );
+    inputCost: inputCost + other.inputCost,
+    outputCost: outputCost + other.outputCost,
+    totalCost: totalCost + other.totalCost,
+  );
 }
 
 /// Per-token pricing for a model.
@@ -96,14 +92,18 @@ Costs calculateCosts(TokenStats stats, String model) {
   final pricing = getModelPricing(model);
 
   final audioInputCost = stats.audioInputTokens * pricing.audioInput;
-  final cachedAudioInputCost = stats.cachedInputTokens * pricing.cachedAudioInput;
+  final cachedAudioInputCost =
+      stats.cachedInputTokens * pricing.cachedAudioInput;
   final textInputCost = stats.textInputTokens * pricing.textInput;
   final cachedTextInputCost = stats.cachedInputTokens * pricing.cachedTextInput;
   final audioOutputCost = stats.audioOutputTokens * pricing.audioOutput;
   final textOutputCost = stats.textOutputTokens * pricing.textOutput;
 
   final inputCost =
-      audioInputCost + cachedAudioInputCost + textInputCost + cachedTextInputCost;
+      audioInputCost +
+      cachedAudioInputCost +
+      textInputCost +
+      cachedTextInputCost;
   final outputCost = audioOutputCost + textOutputCost;
 
   return Costs(

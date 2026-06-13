@@ -565,8 +565,7 @@ class _StatsCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const Divider(),
             const SizedBox(height: 10),
@@ -700,27 +699,19 @@ class _EventEntry extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: const BoxDecoration(
         color: Color(0xFFF8F9FA),
-        border: Border(
-          left: BorderSide(color: Color(0xFF007BFF), width: 4),
-        ),
+        border: Border(left: BorderSide(color: Color(0xFF007BFF), width: 4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             event.timestamp,
-            style: const TextStyle(
-              color: Color(0xFF666666),
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Color(0xFF666666), fontSize: 12),
           ),
           const SizedBox(height: 5),
           SelectableText(
             event.body,
-            style: const TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-            ),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
           ),
         ],
       ),

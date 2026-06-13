@@ -81,31 +81,32 @@ class RealtimeSession {
     }
 
     // Data channel for realtime events.
-    final dc = await pc.createDataChannel(
-      'oai-events',
-      RTCDataChannelInit(),
-    );
+    final dc = await pc.createDataChannel('oai-events', RTCDataChannelInit());
     _dataChannel = dc;
 
     dc.onDataChannelState = (RTCDataChannelState state) {
       if (state == RTCDataChannelState.RTCDataChannelOpen &&
           documentText.isNotEmpty) {
-        dc.send(RTCDataChannelMessage(jsonEncode(<String, dynamic>{
-          'type': 'conversation.item.create',
-          'item': <String, dynamic>{
-            'type': 'message',
-            'role': 'user',
-            'content': <dynamic>[
-              <String, dynamic>{
-                'type': 'input_text',
-                'text':
-                    'The user has provided the following document. They want to '
-                    'have a conversation about it. Refer to it when answering '
-                    'their questions.\n\n<document>\n$documentText\n</document>',
+        dc.send(
+          RTCDataChannelMessage(
+            jsonEncode(<String, dynamic>{
+              'type': 'conversation.item.create',
+              'item': <String, dynamic>{
+                'type': 'message',
+                'role': 'user',
+                'content': <dynamic>[
+                  <String, dynamic>{
+                    'type': 'input_text',
+                    'text':
+                        'The user has provided the following document. They want to '
+                        'have a conversation about it. Refer to it when answering '
+                        'their questions.\n\n<document>\n$documentText\n</document>',
+                  },
+                ],
               },
-            ],
-          },
-        })));
+            }),
+          ),
+        );
       }
     };
 
@@ -166,9 +167,11 @@ class RealtimeSession {
           int asInt(dynamic v) => (v as num?)?.toInt() ?? 0;
 
           final stats = TokenStats(
-            audioInputTokens: asInt(inputDetails['audio_tokens']) -
+            audioInputTokens:
+                asInt(inputDetails['audio_tokens']) -
                 asInt(cachedDetails['audio_tokens']),
-            textInputTokens: asInt(inputDetails['text_tokens']) -
+            textInputTokens:
+                asInt(inputDetails['text_tokens']) -
                 asInt(cachedDetails['text_tokens']),
             cachedInputTokens: asInt(inputDetails['cached_tokens']),
             audioOutputTokens: asInt(outputDetails['audio_tokens']),
