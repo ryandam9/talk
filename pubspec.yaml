@@ -36,7 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   # WebRTC peer connection + media capture (supports Android and Linux).
-  flutter_webrtc: '>=0.12.0 <1.0.0'
+  flutter_webrtc: ^1.5.0
   # HTTP multipart request for the OpenAI realtime SDP handshake.
   http: ^1.2.0
   # Persists the API key and selected model (replaces localStorage).
