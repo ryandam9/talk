@@ -165,10 +165,25 @@ class ConfigurationPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
+          const SectionLabel('Mic Sensitivity'),
+          const SizedBox(height: 8),
+          _SensitivitySelector(
+            value: c.micSensitivity,
+            onChanged: (v) => c.update(() => c.micSensitivity = v),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Tunes server voice-activity detection. Lower it if the model '
+            'replies to background noise or silence; raise it if it misses '
+            'soft speech.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+          const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
+              SizedBox(
+                width: 220,
                 child: _ParamTile(
                   label: 'Max Mic Bitrate',
                   value: '${c.maxBitrate} kbps',
@@ -180,29 +195,9 @@ class ConfigurationPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(
-                child: _ParamTile(
-                  label: 'Mic Sensitivity',
-                  value: c.micSensitivity,
-                  onTap: () => c.update(() {
-                    const opts = SessionController.micSensitivities;
-                    c.micSensitivity =
-                        opts[(opts.indexOf(c.micSensitivity) + 1) %
-                            opts.length];
-                  }),
-                ),
-              ),
+              Expanded(child: _liveReadout()),
             ],
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Mic Sensitivity tunes server voice-activity detection. Lower it if '
-            'the model replies to background noise or silence; raise it if it '
-            'misses soft speech.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
-          ),
-          const SizedBox(height: 16),
-          _liveReadout(),
         ],
       ),
     );
@@ -503,6 +498,56 @@ class _ParamTile extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Material 3 [SegmentedButton] for the VAD sensitivity, themed to the dark
+/// dashboard palette (cyan-tinted selection on the inner surface colour).
+class _SensitivitySelector extends StatelessWidget {
+  const _SensitivitySelector({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Color fg(Set<WidgetState> s) =>
+        s.contains(WidgetState.selected) ? AppColors.cyan : AppColors.textDim;
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<String>(
+        showSelectedIcon: false,
+        segments: [
+          for (final s in SessionController.micSensitivities)
+            ButtonSegment<String>(value: s, label: Text(s)),
+        ],
+        selected: {value},
+        onSelectionChanged: (sel) => onChanged(sel.first),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.cyan.withValues(alpha: 0.16)
+                : AppColors.surfaceAlt,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(fg),
+          overlayColor: WidgetStatePropertyAll(
+            AppColors.cyan.withValues(alpha: 0.08),
+          ),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppColors.border),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 12),
           ),
         ),
       ),
