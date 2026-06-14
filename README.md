@@ -13,8 +13,10 @@ Targets **Android** and **Linux desktop**.
 Faithful to the original web app:
 
 - Enter your OpenAI API token (stored locally, replacing `localStorage`).
-- Pick a **voice** (Ash, Ballad, Coral, Sage, Verse) and **model**
-  (`gpt-realtime-2`, `gpt-realtime-1.5`, `gpt-realtime-mini`, `gpt-realtime`).
+- Pick a **voice** (Ash, Ballad, Coral, Sage, Verse), a **model**
+  (`gpt-realtime-2`, `gpt-realtime-1.5`, `gpt-realtime-mini`, `gpt-realtime`)
+  and a **transcribe model** for your speech (`gpt-4o-mini-transcribe`,
+  `gpt-4o-transcribe`, `whisper-1`).
 - Optionally paste a **document** to discuss — it is injected as the first
   user message when the data channel opens.
 - **Start/Stop** the session and **Mute/Unmute** the microphone.

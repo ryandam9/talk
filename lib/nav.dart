@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'session_controller.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class NavItem {
   const NavItem(this.icon, this.label, this.page);
@@ -14,7 +15,7 @@ const sidebarItems = [
   NavItem(Icons.mic_none_rounded, 'Live Session', 0),
   NavItem(Icons.subject_rounded, 'Transcripts', 1),
   NavItem(Icons.bar_chart_rounded, 'Analytics', 2),
-  NavItem(Icons.graphic_eq_rounded, 'Configuration', 3),
+  NavItem(Icons.settings_rounded, 'Settings', 3),
 ];
 
 /// Fixed left navigation rail.
@@ -66,13 +67,9 @@ class Sidebar extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.green,
-                              shape: BoxShape.circle,
-                            ),
+                          PulseDot(
+                            color: AppColors.green,
+                            active: controller.isLive || controller.connecting,
                           ),
                           const SizedBox(width: 6),
                           const Flexible(
@@ -108,6 +105,7 @@ class Sidebar extends StatelessWidget {
             _SidebarTile(
               item: item,
               active: current == item.page,
+              badgeCount: item.page == 1 ? controller.transcript.length : 0,
               onTap: () => onSelect(item.page),
             ),
           const Spacer(),
@@ -136,12 +134,14 @@ class _SidebarTile extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.dense = false,
+    this.badgeCount = 0,
   });
 
   final NavItem item;
   final bool active;
   final VoidCallback onTap;
   final bool dense;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -171,10 +171,16 @@ class _SidebarTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  item.icon,
-                  size: 19,
-                  color: active ? AppColors.cyan : AppColors.textDim,
+                Badge(
+                  isLabelVisible: badgeCount > 0,
+                  backgroundColor: AppColors.cyan,
+                  textColor: const Color(0xFF06222A),
+                  label: Text(badgeCount > 99 ? '99+' : '$badgeCount'),
+                  child: Icon(
+                    item.icon,
+                    size: 19,
+                    color: active ? AppColors.cyan : AppColors.textDim,
+                  ),
                 ),
                 const SizedBox(width: 13),
                 Expanded(

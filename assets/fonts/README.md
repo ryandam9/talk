@@ -6,7 +6,7 @@
 public Google Fonts API, so it cannot be fetched at runtime by the
 `google_fonts` package like Roboto / Roboto Condensed.
 
-To make the "Google Sans" option in **Configuration → Interface Font** render
+To make the "Google Sans" option in **Settings → Interface Font** render
 the real typeface, drop the licensed font files here, replacing the
 placeholders:
 

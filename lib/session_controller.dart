@@ -65,8 +65,31 @@ class SessionController extends ChangeNotifier {
     'gpt-realtime',
   ];
 
+  // Input speech-to-text models for audio.input.transcription. Exposed in
+  // Configuration so the choice isn't hardcoded; gpt-4o-mini-transcribe is the
+  // default because whisper-1 is prone to hallucinating phrases on non-speech.
+  static const transcriptionModels = [
+    'gpt-4o-mini-transcribe',
+    'gpt-4o-transcribe',
+    'whisper-1',
+  ];
+
+  // Server-VAD sensitivity presets. Each maps to a (threshold, silence-ms)
+  // pair: a higher threshold + longer trailing silence makes the server ignore
+  // background noise instead of letting the model reply to it.
+  static const micSensitivities = ['High', 'Medium', 'Low'];
+
+  static (double, int) vadParamsFor(String sensitivity) =>
+      switch (sensitivity) {
+        'High' => (0.45, 300),
+        'Low' => (0.75, 800),
+        _ => (0.6, 500),
+      };
+
   String voice = voices.first;
   String model = models.first;
+  String transcriptionModel = transcriptionModels.first;
+  String micSensitivity = 'Medium';
   int maxBitrate = 128; // kbps — applied to the audio sender
 
   // ---- live session state ----
@@ -116,9 +139,11 @@ class SessionController extends ChangeNotifier {
 
   static const _kToken = 'openai_api_key';
   static const _kModel = 'openai_realtime_model';
+  static const _kTranscription = 'openai_transcription_model';
   static const _kVoice = 'openai_voice';
   static const _kContext = 'session_context';
   static const _kBitrate = 'rtc_bitrate';
+  static const _kMicSensitivity = 'rtc_mic_sensitivity';
   static const _kStun = 'rtc_stun';
   static const _kTurnUser = 'rtc_turn_user';
   static const _kTurnCred = 'rtc_turn_cred';
@@ -130,9 +155,19 @@ class SessionController extends ChangeNotifier {
     contextController.text = p.getString(_kContext) ?? '';
     final savedModel = p.getString(_kModel);
     if (savedModel != null && models.contains(savedModel)) model = savedModel;
+    final savedTranscription = p.getString(_kTranscription);
+    if (savedTranscription != null &&
+        transcriptionModels.contains(savedTranscription)) {
+      transcriptionModel = savedTranscription;
+    }
     final savedVoice = p.getString(_kVoice);
     if (savedVoice != null && voices.contains(savedVoice)) voice = savedVoice;
     maxBitrate = p.getInt(_kBitrate) ?? maxBitrate;
+    final savedSensitivity = p.getString(_kMicSensitivity);
+    if (savedSensitivity != null &&
+        micSensitivities.contains(savedSensitivity)) {
+      micSensitivity = savedSensitivity;
+    }
     stunTurnController.text = p.getString(_kStun) ?? stunTurnController.text;
     turnUserController.text = p.getString(_kTurnUser) ?? '';
     turnCredController.text = p.getString(_kTurnCred) ?? '';
@@ -205,9 +240,11 @@ class SessionController extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setString(_kToken, tokenController.text);
     await p.setString(_kModel, model);
+    await p.setString(_kTranscription, transcriptionModel);
     await p.setString(_kVoice, voice);
     await p.setString(_kContext, contextController.text);
     await p.setInt(_kBitrate, maxBitrate);
+    await p.setString(_kMicSensitivity, micSensitivity);
     await p.setString(_kStun, stunTurnController.text);
     await p.setString(_kTurnUser, turnUserController.text);
     await p.setString(_kTurnCred, turnCredController.text);
@@ -229,7 +266,7 @@ class SessionController extends ChangeNotifier {
       lastError = const SessionError(
         SessionErrorKind.auth,
         'API token required',
-        'Add your OpenAI API token in Configuration to start a session.',
+        'Add your OpenAI API token in Settings to start a session.',
       );
       statusKind = StatusKind.error;
       statusText = lastError!.title;
@@ -254,10 +291,14 @@ class SessionController extends ChangeNotifier {
       statusText = 'Establishing WebRTC connection…';
       notifyListeners();
 
+      final (vadThreshold, vadSilenceMs) = vadParamsFor(micSensitivity);
       final session = RealtimeSession(
         token: tokenController.text,
         voice: voice,
         model: model,
+        transcriptionModel: transcriptionModel,
+        vadThreshold: vadThreshold,
+        vadSilenceMs: vadSilenceMs,
         documentText: contextController.text.trim(),
         iceServers: buildIceServers(),
         maxAudioBitrateKbps: maxBitrate,
@@ -316,7 +357,7 @@ class SessionController extends ChangeNotifier {
           SessionErrorKind.auth,
           'Authentication failed',
           'Your OpenAI API key is invalid or revoked. Check it in '
-              'Configuration.\n\n$msg',
+              'Settings.\n\n$msg',
         );
       }
       if (err.statusCode == 403) {

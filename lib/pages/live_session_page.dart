@@ -103,13 +103,9 @@ class LiveSessionPage extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: badgeColor,
-                            shape: BoxShape.circle,
-                          ),
+                        PulseDot(
+                          color: badgeColor,
+                          active: c.isLive || c.connecting,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -344,13 +340,16 @@ class LiveSessionPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                fmtCompact(total),
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.cyan,
-                  letterSpacing: -1,
+              AnimatedCount(
+                value: total,
+                builder: (v) => Text(
+                  fmtCompact(v),
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.cyan,
+                    letterSpacing: -1,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -386,9 +385,12 @@ class LiveSessionPage extends StatelessWidget {
         children: [
           Text(label, style: AppText.label),
           const SizedBox(height: 6),
-          Text(
-            fmtCompact(value),
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          AnimatedCount(
+            value: value,
+            builder: (v) => Text(
+              fmtCompact(v),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

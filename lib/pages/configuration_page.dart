@@ -93,7 +93,15 @@ class ConfigurationPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 20),
-              const Expanded(child: SizedBox()),
+              Expanded(
+                child: _Dropdown(
+                  label: 'Transcribe Model',
+                  value: c.transcriptionModel,
+                  items: SessionController.transcriptionModels,
+                  display: (s) => s,
+                  onChanged: (v) => c.update(() => c.transcriptionModel = v),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -157,6 +165,20 @@ class ConfigurationPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
+          const SectionLabel('Mic Sensitivity'),
+          const SizedBox(height: 8),
+          _SensitivitySelector(
+            value: c.micSensitivity,
+            onChanged: (v) => c.update(() => c.micSensitivity = v),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Tunes server voice-activity detection. Lower it if the model '
+            'replies to background noise or silence; raise it if it misses '
+            'soft speech.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+          const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -344,38 +366,72 @@ class _Dropdown extends StatelessWidget {
       children: [
         SectionLabel(label),
         const SizedBox(height: 8),
-        Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.border),
+        DropdownMenu<String>(
+          // Recreate when the value changes elsewhere (e.g. Discard Changes) so
+          // the field reflects external updates — DropdownMenu otherwise only
+          // reads initialSelection once.
+          key: ValueKey(value),
+          initialSelection: value,
+          requestFocusOnTap: false,
+          expandedInsets: EdgeInsets.zero,
+          trailingIcon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppColors.textDim,
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: AppColors.surfaceAlt,
+          selectedTrailingIcon: const Icon(
+            Icons.keyboard_arrow_up_rounded,
+            color: AppColors.textDim,
+          ),
+          textStyle: const TextStyle(
+            color: AppColors.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: AppColors.surfaceAlt,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
+            enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppColors.textDim,
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(
+                color: AppColors.cyan.withValues(alpha: 0.6),
               ),
-              style: const TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-              items: [
-                for (final i in items)
-                  DropdownMenuItem(value: i, child: Text(display(i))),
-              ],
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
             ),
           ),
+          menuStyle: MenuStyle(
+            backgroundColor: const WidgetStatePropertyAll(AppColors.surfaceAlt),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+          onSelected: (v) {
+            if (v != null) onChanged(v);
+          },
+          dropdownMenuEntries: [
+            for (final i in items)
+              DropdownMenuEntry<String>(
+                value: i,
+                label: display(i),
+                style: ButtonStyle(
+                  foregroundColor: const WidgetStatePropertyAll(AppColors.text),
+                  textStyle: const WidgetStatePropertyAll(
+                    TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -476,6 +532,56 @@ class _ParamTile extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Material 3 [SegmentedButton] for the VAD sensitivity, themed to the dark
+/// dashboard palette (cyan-tinted selection on the inner surface colour).
+class _SensitivitySelector extends StatelessWidget {
+  const _SensitivitySelector({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Color fg(Set<WidgetState> s) =>
+        s.contains(WidgetState.selected) ? AppColors.cyan : AppColors.textDim;
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<String>(
+        showSelectedIcon: false,
+        segments: [
+          for (final s in SessionController.micSensitivities)
+            ButtonSegment<String>(value: s, label: Text(s)),
+        ],
+        selected: {value},
+        onSelectionChanged: (sel) => onChanged(sel.first),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.cyan.withValues(alpha: 0.16)
+                : AppColors.surfaceAlt,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(fg),
+          overlayColor: WidgetStatePropertyAll(
+            AppColors.cyan.withValues(alpha: 0.08),
+          ),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppColors.border),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 12),
           ),
         ),
       ),

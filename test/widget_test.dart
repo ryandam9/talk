@@ -25,7 +25,7 @@ void main() {
 
     // Sidebar nav items.
     expect(find.text('Live Session'), findsWidgets);
-    expect(find.text('Configuration'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
 
     // Default page is the Live Session view with a mic control.
     expect(find.text('Mute Mic'), findsOneWidget);
@@ -33,9 +33,7 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('Navigates to the Configuration page', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Navigates to the Settings page', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -45,7 +43,7 @@ void main() {
     await tester.pump();
 
     // Navigation is driven from the sidebar.
-    await tester.tap(find.text('Configuration'));
+    await tester.tap(find.text('Settings'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -177,7 +175,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('API token required'), findsOneWidget);
-    expect(find.text('Open Configuration'), findsOneWidget);
+    expect(find.text('Open Settings'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Dismiss'));
     await tester.pump();
