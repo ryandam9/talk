@@ -47,7 +47,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('AI MODEL & VOICE'), findsOneWidget);
-    expect(find.text('ADVANCED PARAMETERS'), findsOneWidget);
+    expect(find.text('CONNECTION'), findsOneWidget);
+    // The required API token field must be present on this page.
+    expect(find.text('OPENAI API TOKEN'), findsOneWidget);
 
     controller.dispose();
   });

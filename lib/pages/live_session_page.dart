@@ -499,16 +499,9 @@ class LiveSessionPage extends StatelessWidget {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: InfoChip(label: 'Server Region', value: _regionCode(c.region)),
+          child: InfoChip(label: 'Max Bitrate', value: '${c.maxBitrate} kbps'),
         ),
       ],
     );
-  }
-
-  String _regionCode(String region) {
-    if (region.startsWith('US East')) return 'US-EAST-1';
-    if (region.startsWith('US West')) return 'US-WEST-1';
-    if (region.startsWith('EU')) return 'EU-WEST-1';
-    return 'AP-NE-1';
   }
 }

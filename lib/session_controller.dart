@@ -24,9 +24,13 @@ class SessionController extends ChangeNotifier {
   // ---- configuration (persisted) ----
   final tokenController = TextEditingController();
   final contextController = TextEditingController();
+  // Optional extra ICE server. STUN works without credentials; TURN needs the
+  // username/credential pair below.
   final stunTurnController = TextEditingController(
-    text: 'turn:global.relay.openai.com:443',
+    text: 'stun:stun.l.google.com:19302',
   );
+  final turnUserController = TextEditingController();
+  final turnCredController = TextEditingController();
 
   static const voices = ['ash', 'ballad', 'coral', 'sage', 'verse'];
   static const models = [
@@ -35,20 +39,10 @@ class SessionController extends ChangeNotifier {
     'gpt-realtime-mini',
     'gpt-realtime',
   ];
-  static const regions = [
-    'US East (Virginia)',
-    'US West (Oregon)',
-    'EU West (Ireland)',
-    'Asia Pacific (Tokyo)',
-  ];
 
   String voice = voices.first;
   String model = models.first;
-  String region = regions.first;
-  String transport = 'UDP'; // UDP | TCP
-  int maxBitrate = 128; // kbps
-  int bufferFrames = 1024;
-  bool iceLite = false;
+  int maxBitrate = 128; // kbps — applied to the audio sender
 
   // ---- live session state ----
   RealtimeSession? _session;
@@ -89,12 +83,10 @@ class SessionController extends ChangeNotifier {
   static const _kModel = 'openai_realtime_model';
   static const _kVoice = 'openai_voice';
   static const _kContext = 'session_context';
-  static const _kRegion = 'rtc_region';
-  static const _kTransport = 'rtc_transport';
   static const _kBitrate = 'rtc_bitrate';
-  static const _kBuffer = 'rtc_buffer';
-  static const _kIceLite = 'rtc_ice_lite';
   static const _kStun = 'rtc_stun';
+  static const _kTurnUser = 'rtc_turn_user';
+  static const _kTurnCred = 'rtc_turn_cred';
   static const _kHistory = 'session_history';
 
   void _readConfig(SharedPreferences p) {
@@ -104,15 +96,31 @@ class SessionController extends ChangeNotifier {
     if (savedModel != null && models.contains(savedModel)) model = savedModel;
     final savedVoice = p.getString(_kVoice);
     if (savedVoice != null && voices.contains(savedVoice)) voice = savedVoice;
-    final savedRegion = p.getString(_kRegion);
-    if (savedRegion != null && regions.contains(savedRegion)) {
-      region = savedRegion;
-    }
-    transport = p.getString(_kTransport) ?? transport;
     maxBitrate = p.getInt(_kBitrate) ?? maxBitrate;
-    bufferFrames = p.getInt(_kBuffer) ?? bufferFrames;
-    iceLite = p.getBool(_kIceLite) ?? iceLite;
     stunTurnController.text = p.getString(_kStun) ?? stunTurnController.text;
+    turnUserController.text = p.getString(_kTurnUser) ?? '';
+    turnCredController.text = p.getString(_kTurnCred) ?? '';
+  }
+
+  /// Builds the optional extra ICE server list from the configured endpoint.
+  /// STUN URLs are used as-is; TURN URLs are only included when credentials
+  /// are supplied (a credential-less TURN entry is useless and can error).
+  List<Map<String, dynamic>> buildIceServers() {
+    final url = stunTurnController.text.trim();
+    if (url.isEmpty) return const [];
+    if (url.startsWith('turn:') || url.startsWith('turns:')) {
+      if (turnUserController.text.trim().isEmpty) return const [];
+      return [
+        {
+          'urls': url,
+          'username': turnUserController.text.trim(),
+          'credential': turnCredController.text,
+        },
+      ];
+    }
+    return [
+      {'urls': url},
+    ];
   }
 
   /// Re-reads persisted settings, discarding unsaved in-memory edits.
@@ -162,12 +170,10 @@ class SessionController extends ChangeNotifier {
     await p.setString(_kModel, model);
     await p.setString(_kVoice, voice);
     await p.setString(_kContext, contextController.text);
-    await p.setString(_kRegion, region);
-    await p.setString(_kTransport, transport);
     await p.setInt(_kBitrate, maxBitrate);
-    await p.setInt(_kBuffer, bufferFrames);
-    await p.setBool(_kIceLite, iceLite);
     await p.setString(_kStun, stunTurnController.text);
+    await p.setString(_kTurnUser, turnUserController.text);
+    await p.setString(_kTurnCred, turnCredController.text);
     notifyListeners();
   }
 
@@ -210,6 +216,8 @@ class SessionController extends ChangeNotifier {
         voice: voice,
         model: model,
         documentText: contextController.text.trim(),
+        iceServers: buildIceServers(),
+        maxAudioBitrateKbps: maxBitrate,
         onEvent: _onEvent,
         onResponseDone: _onResponseDone,
         onTranscript: (t) => _onTranscript('assistant', t),
@@ -393,6 +401,8 @@ class SessionController extends ChangeNotifier {
     tokenController.dispose();
     contextController.dispose();
     stunTurnController.dispose();
+    turnUserController.dispose();
+    turnCredController.dispose();
     super.dispose();
   }
 }
