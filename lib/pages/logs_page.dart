@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../session_controller.dart';
+import '../theme.dart';
+import '../util.dart';
+import '../widgets.dart';
+
+class LogsPage extends StatelessWidget {
+  const LogsPage({super.key, required this.c});
+  final SessionController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(40, 28, 40, 16),
+            children: [
+              _header(),
+              const SizedBox(height: 28),
+              for (final e in c.transcript) ...[
+                _bubble(e),
+                const SizedBox(height: 22),
+              ],
+              _statRow(),
+              const SizedBox(height: 22),
+              if (c.transcript.isNotEmpty) _assistantOffer(),
+            ],
+          ),
+        ),
+        _composer(),
+      ],
+    );
+  }
+
+  Widget _header() {
+    final dur = c.isLive ? c.elapsed : const Duration(minutes: 14, seconds: 22);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Live Conversation Transcript',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 13,
+                    color: AppColors.textDim,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _dateLabel(),
+                    style: const TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  const Icon(
+                    Icons.timer_outlined,
+                    size: 13,
+                    color: AppColors.textDim,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Duration: ${fmtDuration(dur)}',
+                    style: const TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        GhostButton(
+          label: 'Export Log',
+          icon: Icons.download_rounded,
+          onTap: () {},
+        ),
+      ],
+    );
+  }
+
+  String _dateLabel() {
+    final t = c.transcript.isNotEmpty
+        ? c.transcript.first.time
+        : DateTime.now();
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[t.month - 1]} ${t.day}, ${t.year}';
+  }
+
+  Widget _bubble(TranscriptEntry e) {
+    if (e.isUser) {
+      return Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                e.text,
+                style: const TextStyle(fontSize: 15, height: 1.5),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _avatar(),
+            const SizedBox(width: 12),
+            const Text(
+              'OPENAI ASSISTANT',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: AppColors.cyan,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              fmtClock(e.time),
+              style: const TextStyle(color: AppColors.textDim, fontSize: 12),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.only(left: 44),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 2.5,
+                      color: AppColors.cyan.withValues(alpha: 0.6),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                        child: Text(
+                          e.text,
+                          style: const TextStyle(fontSize: 15, height: 1.55),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Padding(
+          padding: EdgeInsets.only(left: 44),
+          child: Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 13,
+                color: AppColors.green,
+              ),
+              SizedBox(width: 6),
+              Text(
+                'Real-time Analysis',
+                style: TextStyle(
+                  color: AppColors.green,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _avatar() {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        gradient: AppColors.accentGradient,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: const Icon(
+        Icons.smart_toy_outlined,
+        size: 18,
+        color: Color(0xFF06222A),
+      ),
+    );
+  }
+
+  Widget _statRow() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 44),
+      child: Row(
+        children: [
+          Expanded(child: _streamHealth()),
+          const SizedBox(width: 20),
+          Expanded(child: _processingLoad()),
+        ],
+      ),
+    );
+  }
+
+  Widget _streamHealth() {
+    final pct = (c.telemetry.health * 100);
+    final value = c.isLive ? pct : 99.8;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionLabel('Stream Health'),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${value.toStringAsFixed(1)}%',
+                style: const TextStyle(
+                  fontSize: 38,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                '↑ 0.2%',
+                style: TextStyle(
+                  color: AppColors.green,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: (value / 100).clamp(0.0, 1.0),
+              minHeight: 4,
+              backgroundColor: AppColors.surfaceAlt,
+              valueColor: const AlwaysStoppedAnimation(AppColors.cyan),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _processingLoad() {
+    final jitter = c.isLive ? c.telemetry.jitterMs.round() : 12;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionLabel('Processing Load'),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${jitter}ms',
+                style: const TextStyle(
+                  fontSize: 38,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.violet,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Avg Jitter',
+                style: TextStyle(color: AppColors.textDim, fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: List.generate(5, (i) {
+              final hts = [6.0, 10.0, 7.0, 14.0, 9.0];
+              return Container(
+                width: 10,
+                height: hts[i],
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.violet.withValues(alpha: 0.4 + i * 0.12),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _assistantOffer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _avatar(),
+            const SizedBox(width: 12),
+            const Text(
+              'OPENAI ASSISTANT',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: AppColors.cyan,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              fmtClock(DateTime.now()),
+              style: const TextStyle(color: AppColors.textDim, fontSize: 12),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.only(left: 44),
+          child: Text(
+            'I\'ve generated a suggested configuration update for your TURN '
+            'server credentials. Would you like me to display the JSON or apply '
+            'it to your current environment?',
+            style: const TextStyle(fontSize: 15, height: 1.55),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _composer() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(40, 8, 40, 24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: c.isLive
+                ? AppColors.cyan.withValues(alpha: 0.4)
+                : AppColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: c.isLive ? AppColors.cyan : AppColors.textFaint,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              c.isLive ? 'Live Stream' : 'Offline',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
+            ),
+            const SizedBox(width: 20),
+            const Icon(Icons.mic_rounded, size: 20, color: AppColors.textDim),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 56,
+              height: 24,
+              child: Waveform(
+                levels: c.waveform.sublist(c.waveform.length - 12),
+                active: c.audioActive,
+                height: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: TextField(
+                style: TextStyle(fontSize: 14, color: AppColors.text),
+                cursorColor: AppColors.cyan,
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: 'Type a message or just keep speaking…',
+                  hintStyle: TextStyle(
+                    color: AppColors.textFaint,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Icon(
+              Icons.attach_file_rounded,
+              size: 20,
+              color: AppColors.textDim,
+            ),
+            const SizedBox(width: 14),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                gradient: AppColors.accentGradient,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.send_rounded,
+                size: 18,
+                color: Color(0xFF06222A),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,19 +1,55 @@
-// Basic smoke + unit tests for the OpenAI WebRTC audio session app.
+// Basic smoke + unit tests for the OpenAI WebRTC Manager dashboard.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:talk/main.dart';
 import 'package:talk/pricing.dart';
+import 'package:talk/session_controller.dart';
 
 void main() {
-  testWidgets('App renders the session UI', (WidgetTester tester) async {
-    await tester.pumpWidget(const TalkApp());
+  testWidgets('App renders the dashboard shell', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    await tester.pumpWidget(TalkApp(controller: controller));
     await tester.pump();
 
-    expect(find.text('OpenAI WebRTC Audio Session'), findsWidgets);
-    expect(find.text('Start Session'), findsOneWidget);
+    // Brand + primary navigation.
+    expect(find.text('OpenAI WebRTC Manager'), findsOneWidget);
+    expect(find.text('Start New Session'), findsOneWidget);
+
+    // Sidebar nav items.
+    expect(find.text('Live Session'), findsWidgets);
+    expect(find.text('Configuration'), findsOneWidget);
+
+    // Default page is the Live Session view with a mic control.
     expect(find.text('Mute Mic'), findsOneWidget);
-    expect(find.text('Waiting for the first response...'), findsOneWidget);
+
+    controller.dispose();
+  });
+
+  testWidgets('Navigates to the Configuration page', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    await tester.pumpWidget(TalkApp(controller: controller));
+    await tester.pump();
+
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('AI MODEL & VOICE'), findsOneWidget);
+    expect(find.text('ADVANCED PARAMETERS'), findsOneWidget);
+
+    controller.dispose();
   });
 
   test('calculateCosts matches the original pricing for gpt-realtime-2', () {
@@ -27,10 +63,7 @@ void main() {
 
     final costs = calculateCosts(stats, 'gpt-realtime-2');
 
-    // audioInput 1000*0.000032 + cachedAudio 1000*0.0000004
-    // + textInput 1000*0.000004 + cachedText 1000*0.0000004
     expect(costs.inputCost, closeTo(0.0368, 1e-9));
-    // audioOutput 1000*0.000064 + textOutput 1000*0.000016
     expect(costs.outputCost, closeTo(0.08, 1e-9));
     expect(costs.totalCost, closeTo(0.1168, 1e-9));
   });
