@@ -7,6 +7,38 @@ import 'package:http/http.dart' as http;
 import 'models.dart';
 import 'pricing.dart';
 
+/// Thrown when the OpenAI realtime handshake returns a non-2xx response.
+/// Carries the HTTP status and the parsed `error.code` / `error.message`.
+class RealtimeHttpException implements Exception {
+  RealtimeHttpException(this.statusCode, this.code, this.message);
+
+  final int statusCode;
+  final String? code;
+  final String message;
+
+  factory RealtimeHttpException.parse(int statusCode, String body) {
+    String message = body.trim();
+    String? code;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['error'] is Map) {
+        final error = decoded['error'] as Map;
+        message = (error['message'] as String?)?.trim().isNotEmpty == true
+            ? error['message'] as String
+            : message;
+        code = (error['code'] ?? error['type'])?.toString();
+      }
+    } catch (_) {
+      // Non-JSON body — keep the raw text.
+    }
+    if (message.isEmpty) message = 'HTTP $statusCode';
+    return RealtimeHttpException(statusCode, code, message);
+  }
+
+  @override
+  String toString() => 'RealtimeHttpException($statusCode, $code): $message';
+}
+
 /// Manages a single OpenAI Realtime WebRTC audio session.
 ///
 /// This is a direct port of the connection flow in the original
@@ -157,9 +189,7 @@ class RealtimeSession {
     final streamed = await request.send();
     final body = await streamed.stream.bytesToString();
     if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-      throw Exception(
-        'OpenAI realtime handshake failed: ${streamed.statusCode} $body',
-      );
+      throw RealtimeHttpException.parse(streamed.statusCode, body);
     }
 
     await pc.setRemoteDescription(RTCSessionDescription(body, 'answer'));

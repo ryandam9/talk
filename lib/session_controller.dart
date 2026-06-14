@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, SocketException;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -76,6 +76,16 @@ class SessionController extends ChangeNotifier {
 
   String statusText = '';
   StatusKind statusKind = StatusKind.none;
+
+  /// Set when a session fails to connect/authenticate; drives the warning
+  /// banner. Cleared on a new start attempt or when dismissed.
+  SessionError? lastError;
+
+  void clearError() {
+    if (lastError == null) return;
+    lastError = null;
+    notifyListeners();
+  }
 
   String sessionId = '';
   DateTime? startedAt;
@@ -212,13 +222,19 @@ class SessionController extends ChangeNotifier {
       await stop();
       return;
     }
-    if (tokenController.text.isEmpty) {
+    if (tokenController.text.trim().isEmpty) {
+      lastError = const SessionError(
+        SessionErrorKind.auth,
+        'API token required',
+        'Add your OpenAI API token in Configuration to start a session.',
+      );
       statusKind = StatusKind.error;
-      statusText = 'Add your OpenAI API token in Configuration to begin.';
+      statusText = lastError!.title;
       notifyListeners();
       return;
     }
 
+    lastError = null;
     connecting = true;
     statusKind = StatusKind.info;
     statusText = 'Requesting microphone access…';
@@ -265,6 +281,7 @@ class SessionController extends ChangeNotifier {
       transcript.clear();
       events.clear();
       lastTranscript = '';
+      lastError = null;
       statusKind = StatusKind.success;
       statusText = 'Connected — start talking.';
       speakerState = 'Listening…';
@@ -277,10 +294,94 @@ class SessionController extends ChangeNotifier {
       notifyListeners();
     } catch (err) {
       await stop(failed: true);
+      lastError = _classifyError(err);
       statusKind = StatusKind.error;
-      statusText = 'Error: $err';
+      statusText = lastError!.title;
       notifyListeners();
     }
+  }
+
+  /// Turns a raw start() failure into a user-facing [SessionError].
+  SessionError _classifyError(Object err) {
+    if (err is RealtimeHttpException) {
+      final code = err.code?.toLowerCase() ?? '';
+      final msg = err.message;
+      if (err.statusCode == 401 ||
+          code.contains('invalid_api_key') ||
+          code.contains('authentication')) {
+        return SessionError(
+          SessionErrorKind.auth,
+          'Authentication failed',
+          'Your OpenAI API key is invalid or revoked. Check it in '
+              'Configuration.\n\n$msg',
+        );
+      }
+      if (err.statusCode == 403) {
+        return SessionError(
+          SessionErrorKind.auth,
+          'Access denied',
+          'This key isn\'t allowed to use the Realtime API (project access '
+              'or region). \n\n$msg',
+        );
+      }
+      if (err.statusCode == 429) {
+        final quota =
+            code.contains('insufficient_quota') ||
+            msg.toLowerCase().contains('quota') ||
+            msg.toLowerCase().contains('billing') ||
+            msg.toLowerCase().contains('credit');
+        if (quota) {
+          return SessionError(
+            SessionErrorKind.quota,
+            'Insufficient credits',
+            'Your OpenAI account is out of credits or quota. Add billing to '
+                'your account, then try again.\n\n$msg',
+          );
+        }
+        return SessionError(
+          SessionErrorKind.rateLimit,
+          'Rate limited',
+          'Too many requests right now. Wait a few seconds and try again.'
+              '\n\n$msg',
+        );
+      }
+      if (err.statusCode >= 500) {
+        return SessionError(
+          SessionErrorKind.server,
+          'OpenAI service error',
+          'OpenAI returned a server error (${err.statusCode}). Try again '
+              'shortly.\n\n$msg',
+        );
+      }
+      return SessionError(
+        SessionErrorKind.unknown,
+        'Connection failed (${err.statusCode})',
+        msg,
+      );
+    }
+
+    final text = err.toString();
+    if (text.contains('Microphone permission')) {
+      return const SessionError(
+        SessionErrorKind.permission,
+        'Microphone blocked',
+        'Microphone permission was denied. Grant mic access to start a '
+            'voice session.',
+      );
+    }
+    if (err is SocketException ||
+        text.contains('SocketException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('Connection refused') ||
+        text.contains('timed out')) {
+      return const SessionError(
+        SessionErrorKind.network,
+        'Network error',
+        'Could not reach OpenAI. Check your internet connection and try '
+            'again.',
+      );
+    }
+    return SessionError(SessionErrorKind.unknown, 'Connection failed', text);
   }
 
   Future<void> stop({bool failed = false}) async {
