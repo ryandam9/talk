@@ -52,6 +52,8 @@ class RealtimeSession {
     required this.voice,
     required this.model,
     required this.transcriptionModel,
+    required this.vadThreshold,
+    required this.vadSilenceMs,
     required this.documentText,
     required this.onEvent,
     required this.onResponseDone,
@@ -69,6 +71,12 @@ class RealtimeSession {
 
   /// Input speech-to-text model used for `audio.input.transcription`.
   final String transcriptionModel;
+
+  /// Server-VAD activation threshold (0..1) and trailing-silence window (ms).
+  /// Higher values make the server less likely to treat background noise or
+  /// echo as a user turn.
+  final double vadThreshold;
+  final int vadSilenceMs;
   final String documentText;
 
   /// Extra ICE servers (STUN/TURN) supplied by the user, passed to the peer
@@ -225,6 +233,15 @@ class RealtimeSession {
         'audio': <String, dynamic>{
           'input': <String, dynamic>{
             'transcription': <String, dynamic>{'model': transcriptionModel},
+            // Server voice-activity detection. A tuned threshold / silence
+            // window stops the model opening a turn on background noise or
+            // echo — i.e. replying while the user is silent.
+            'turn_detection': <String, dynamic>{
+              'type': 'server_vad',
+              'threshold': vadThreshold,
+              'prefix_padding_ms': 300,
+              'silence_duration_ms': vadSilenceMs,
+            },
           },
           'output': <String, dynamic>{'voice': voice},
         },

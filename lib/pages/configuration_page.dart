@@ -168,8 +168,7 @@ class ConfigurationPage extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 220,
+              Expanded(
                 child: _ParamTile(
                   label: 'Max Mic Bitrate',
                   value: '${c.maxBitrate} kbps',
@@ -181,9 +180,29 @@ class ConfigurationPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(child: _liveReadout()),
+              Expanded(
+                child: _ParamTile(
+                  label: 'Mic Sensitivity',
+                  value: c.micSensitivity,
+                  onTap: () => c.update(() {
+                    const opts = SessionController.micSensitivities;
+                    c.micSensitivity =
+                        opts[(opts.indexOf(c.micSensitivity) + 1) %
+                            opts.length];
+                  }),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+          const Text(
+            'Mic Sensitivity tunes server voice-activity detection. Lower it if '
+            'the model replies to background noise or silence; raise it if it '
+            'misses soft speech.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          _liveReadout(),
         ],
       ),
     );
