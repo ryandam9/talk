@@ -109,8 +109,19 @@ class RealtimeSession {
 
   static const _endpoint = 'https://api.openai.com/v1/realtime/calls';
 
-  /// Establishes the session. Throws on failure; callers should [stop] on error.
+  /// Establishes the session. Throws on failure; resources are released
+  /// automatically before the error propagates so a failed attempt can't leak
+  /// the microphone or peer connection.
   Future<void> start() async {
+    try {
+      await _connect();
+    } catch (_) {
+      await stop();
+      rethrow;
+    }
+  }
+
+  Future<void> _connect() async {
     final pc = await createPeerConnection(<String, dynamic>{
       'iceServers': iceServers,
     });
@@ -248,21 +259,25 @@ class RealtimeSession {
         }
       }
 
-      if (decoded['type'] == 'response.done' && decoded['response'] != null) {
+      // Always surface the raw event first so nothing is dropped from the log
+      // even if usage parsing below hits an unexpected shape.
+      onEvent(decoded);
+
+      if (decoded['type'] == 'response.done' && decoded['response'] is Map) {
         final transcript = _extractLastTranscript(decoded);
         if (transcript != null) {
           onTranscript(transcript);
         }
 
-        final response = decoded['response'] as Map<String, dynamic>;
+        final response = decoded['response'] as Map;
         final usage = response['usage'];
-        if (usage is Map<String, dynamic>) {
+        if (usage is Map) {
           final inputDetails =
-              usage['input_token_details'] as Map<String, dynamic>;
+              (usage['input_token_details'] as Map?) ?? const {};
           final outputDetails =
-              usage['output_token_details'] as Map<String, dynamic>;
+              (usage['output_token_details'] as Map?) ?? const {};
           final cachedDetails =
-              inputDetails['cached_tokens_details'] as Map<String, dynamic>;
+              (inputDetails['cached_tokens_details'] as Map?) ?? const {};
 
           int asInt(dynamic v) => (v as num?)?.toInt() ?? 0;
 
@@ -280,8 +295,6 @@ class RealtimeSession {
           onResponseDone(stats);
         }
       }
-
-      onEvent(decoded);
     } catch (_) {
       // Mirror the original's silent catch on parse errors.
     }

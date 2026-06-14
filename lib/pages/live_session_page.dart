@@ -24,12 +24,12 @@ class LiveSessionPage extends StatelessWidget {
     // The main dashboard fills the viewport — no vertical scrolling. The
     // visualizer row and the transcript flex to share the available height.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 20, 32, 20),
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(context, live),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
