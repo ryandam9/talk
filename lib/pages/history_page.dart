@@ -47,7 +47,7 @@ class HistoryPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        _historyTable(),
+        _historyTable(context),
         const SizedBox(height: 24),
         _throughput(),
       ],
@@ -60,7 +60,7 @@ class HistoryPage extends StatelessWidget {
     return avg.toStringAsFixed(0);
   }
 
-  Widget _historyTable() {
+  Widget _historyTable(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
       child: Column(
@@ -105,7 +105,7 @@ class HistoryPage extends StatelessWidget {
           _tableHeader(),
           const Divider(color: AppColors.border, height: 24),
           for (var i = 0; i < c.history.length; i++) ...[
-            _row(c.history[i]),
+            _row(context, c.history[i]),
             if (i < c.history.length - 1)
               const Divider(color: AppColors.borderSubtle, height: 28),
           ],
@@ -145,7 +145,7 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
-  Widget _row(SessionRecord r) {
+  Widget _row(BuildContext context, SessionRecord r) {
     final (statusColor, statusLabel) = switch (r.status) {
       SessionStatus.completed => (AppColors.green, 'COMPLETED'),
       SessionStatus.failed => (AppColors.red, 'FAILED'),
@@ -194,17 +194,19 @@ class HistoryPage extends StatelessWidget {
         ),
         Expanded(
           flex: 12,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: const [
-              Icon(Icons.article_outlined, size: 18, color: AppColors.textDim),
-              SizedBox(width: 16),
-              Icon(
-                Icons.play_circle_outline_rounded,
-                size: 18,
-                color: AppColors.textDim,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => _SessionDetailsDialog(record: r),
               ),
-            ],
+              icon: const Icon(Icons.article_outlined, size: 18),
+              color: AppColors.textDim,
+              hoverColor: AppColors.cyan.withValues(alpha: 0.1),
+              tooltip: 'View session details',
+              splashRadius: 20,
+            ),
           ),
         ),
       ],
@@ -395,4 +397,232 @@ class HistoryPage extends StatelessWidget {
     String two(int x) => x.toString().padLeft(2, '0');
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
+}
+
+/// Read-only details for a recorded session: metadata, token/cost breakdown,
+/// and the saved conversation transcript.
+class _SessionDetailsDialog extends StatelessWidget {
+  const _SessionDetailsDialog({required this.record});
+  final SessionRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = record;
+    final (statusColor, statusLabel) = switch (r.status) {
+      SessionStatus.completed => (AppColors.green, 'COMPLETED'),
+      SessionStatus.failed => (AppColors.red, 'FAILED'),
+      SessionStatus.archived => (AppColors.violet, 'ARCHIVED'),
+    };
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 660),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'Session Details',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  StatusBadge(label: statusLabel, color: statusColor),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    color: AppColors.textDim,
+                    splashRadius: 18,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _meta('Date', _dt(r.startedAt)),
+                  _meta('Duration', fmtDuration(r.duration)),
+                  _meta('Model', r.model),
+                  _meta('Voice', _cap(r.voice)),
+                  _meta('Total cost', money(r.costs.totalCost)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _tokens(r),
+              const Divider(color: AppColors.border, height: 32),
+              const SectionLabel('Transcript'),
+              const SizedBox(height: 10),
+              Flexible(
+                child: r.transcript.isEmpty
+                    ? const Text(
+                        'No transcript was recorded for this session.',
+                        style: TextStyle(color: AppColors.textFaint),
+                      )
+                    : Scrollbar(
+                        thumbVisibility: true,
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.only(right: 12),
+                          itemCount: r.transcript.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (_, i) => _line(r.transcript[i]),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _meta(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label.toUpperCase(), style: AppText.label),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tokens(SessionRecord r) {
+    Widget tile(String label, String value, Color color) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: AppColors.textDim),
+            ),
+          ],
+        ),
+      ),
+    );
+    final input =
+        r.stats.audioInputTokens +
+        r.stats.textInputTokens +
+        r.stats.cachedInputTokens;
+    final output = r.stats.audioOutputTokens + r.stats.textOutputTokens;
+    return Row(
+      children: [
+        tile('Input tokens', fmtCompact(input), AppColors.cyan),
+        const SizedBox(width: 12),
+        tile('Output tokens', fmtCompact(output), AppColors.violet),
+        const SizedBox(width: 12),
+        tile('Input cost', money(r.costs.inputCost), AppColors.text),
+        const SizedBox(width: 12),
+        tile('Output cost', money(r.costs.outputCost), AppColors.text),
+      ],
+    );
+  }
+
+  Widget _line(TranscriptEntry e) {
+    final isUser = e.isUser;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 58,
+          child: Text(
+            '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12,
+              color: isUser ? AppColors.textDim : AppColors.violet,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: const TextStyle(fontSize: 14, height: 1.45),
+              children: [
+                TextSpan(
+                  text: isUser ? 'User: ' : 'Assistant: ',
+                  style: TextStyle(
+                    color: isUser ? AppColors.textDim : AppColors.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                TextSpan(
+                  text: e.text,
+                  style: const TextStyle(color: AppColors.text),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _dt(DateTime t) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '${months[t.month - 1]} ${t.day}, ${t.year} · $hh:$mm';
+  }
+
+  static String _cap(String s) =>
+      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }

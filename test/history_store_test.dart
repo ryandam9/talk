@@ -31,6 +31,10 @@ void main() {
       status: SessionStatus.completed,
       model: 'gpt-realtime-2',
       voice: 'coral',
+      transcript: [
+        TranscriptEntry(role: 'user', text: 'Hello there'),
+        TranscriptEntry(role: 'assistant', text: 'Hi! How can I help?'),
+      ],
     );
 
     await store.insert(record);
@@ -48,6 +52,11 @@ void main() {
     expect(r.stats.cachedInputTokens, 150);
     expect(r.stats.textOutputTokens, 200);
     expect(r.costs.totalCost, closeTo(0.10, 1e-9));
+    // Transcript round-trips through the new column.
+    expect(r.transcript, hasLength(2));
+    expect(r.transcript.first.role, 'user');
+    expect(r.transcript.first.text, 'Hello there');
+    expect(r.transcript.last.text, 'Hi! How can I help?');
   });
 
   test('orders records newest-first', () async {

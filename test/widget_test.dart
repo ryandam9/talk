@@ -120,6 +120,44 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('Session details dialog opens with the saved transcript', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    controller.history.add(
+      SessionRecord(
+        startedAt: DateTime(2026, 6, 14, 7, 30),
+        duration: const Duration(minutes: 5),
+        stats: const TokenStats(audioInputTokens: 100),
+        costs: const Costs(totalCost: 0.05),
+        status: SessionStatus.completed,
+        model: 'gpt-realtime-2',
+        voice: 'coral',
+        transcript: [TranscriptEntry(role: 'user', text: 'Persisted hello')],
+      ),
+    );
+
+    await tester.pumpWidget(TalkApp(controller: controller));
+    await tester.pump();
+
+    await tester.tap(find.text('Analytics')); // sidebar → History
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byTooltip('View session details'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Session Details'), findsOneWidget);
+    expect(find.text('TRANSCRIPT'), findsOneWidget);
+
+    controller.dispose();
+  });
+
   test('calculateCosts matches the original pricing for gpt-realtime-2', () {
     const stats = TokenStats(
       audioInputTokens: 1000,
