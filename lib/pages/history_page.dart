@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../fonts.dart';
 import '../models.dart';
 import '../session_controller.dart';
 import '../theme.dart';
@@ -181,7 +182,7 @@ class HistoryPage extends StatelessWidget {
           flex: 14,
           child: Text(
             _dur(r.duration),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13.5),
+            style: AppFonts.mono(const TextStyle(fontSize: 13.5)),
           ),
         ),
         Expanded(flex: 26, child: _tokenBreakdown(r)),
@@ -586,10 +587,11 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
           width: 58,
           child: Text(
             '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-              color: isUser ? AppColors.textDim : AppColors.violet,
+            style: AppFonts.mono(
+              TextStyle(
+                fontSize: 12,
+                color: isUser ? AppColors.textDim : AppColors.violet,
+              ),
             ),
           ),
         ),

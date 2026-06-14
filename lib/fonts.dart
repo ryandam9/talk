@@ -39,4 +39,16 @@ class AppFonts {
 
   static String normalize(String? name) =>
       (name != null && available.contains(name)) ? name : defaultFont;
+
+  /// Fixed-width family for timestamps, durations, secrets and log bodies.
+  /// Returns [style] rendered in Overpass Mono (fetched + cached by
+  /// google_fonts), falling back to the platform monospace font if it cannot
+  /// be loaded.
+  static TextStyle mono([TextStyle? style]) {
+    try {
+      return GoogleFonts.overpassMono(textStyle: style);
+    } catch (_) {
+      return (style ?? const TextStyle()).copyWith(fontFamily: 'monospace');
+    }
+  }
 }
