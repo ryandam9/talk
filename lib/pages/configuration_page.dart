@@ -163,7 +163,7 @@ class ConfigurationPage extends StatelessWidget {
               SizedBox(
                 width: 220,
                 child: _ParamTile(
-                  label: 'Max Audio Bitrate',
+                  label: 'Max Mic Bitrate',
                   value: '${c.maxBitrate} kbps',
                   onTap: () => c.update(() {
                     const opts = [32, 48, 64, 96, 128, 192, 256];
