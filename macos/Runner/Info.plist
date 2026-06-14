@@ -28,5 +28,7 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Talk uses the microphone to hold a live voice conversation with the OpenAI Realtime API.</string>
 </dict>
 </plist>
