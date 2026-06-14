@@ -51,12 +51,20 @@ ThemeData buildAppTheme(String fontName) {
     platform: TargetPlatform.linux,
   ).white.apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
+  final textTheme = AppFonts.textTheme(fontName, base);
+
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
-    textTheme: AppFonts.textTheme(fontName, base),
+    // Apply the selected family globally so every surface — headings, text
+    // fields, dropdowns, dialogs, snackbars — uses it, not only the widgets
+    // that read the text theme.
+    fontFamily: textTheme.bodyMedium?.fontFamily,
+    fontFamilyFallback: textTheme.bodyMedium?.fontFamilyFallback,
+    textTheme: textTheme,
+    primaryTextTheme: textTheme,
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,

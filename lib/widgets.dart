@@ -71,7 +71,7 @@ class ConnectionWarning extends StatelessWidget {
           ),
           if (onFix != null) ...[
             const SizedBox(width: 12),
-            _action('Open Configuration', onFix!),
+            _action('Open Settings', onFix!),
           ],
           const SizedBox(width: 4),
           IconButton(
@@ -460,7 +460,7 @@ class _WaveformState extends State<Waveform>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 3),
+    duration: const Duration(milliseconds: 1400),
   )..repeat();
 
   @override
@@ -506,37 +506,54 @@ class _WaveformPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final n = levels.length;
     if (n == 0) return;
-    final gap = 4.0;
+    const gap = 4.0;
     final barW = (size.width - gap * (n - 1)) / n;
     final mid = size.height / 2;
-    final twoPi = 2 * math.pi;
+    const twoPi = 2 * math.pi;
+
+    // Overall loudness from the recent mic history drives how hard the bars
+    // dance; a small baseline keeps the field gently alive when idle.
+    var amp = 0.0;
+    for (final l in levels) {
+      if (l > amp) amp = l;
+    }
+    final drive = active ? 0.22 + amp : 0.10;
 
     for (var i = 0; i < n; i++) {
-      // Idle shimmer envelope so the bar field breathes when not speaking.
-      final idle = 0.10 + 0.06 * (0.5 + 0.5 * math.sin(t * twoPi + i * 0.5));
       final env = math.sin((i / (n - 1)) * math.pi); // taper at the edges
-      final lvl = math.max(levels[i], active ? idle : idle * 0.6);
-      final h = (lvl * env).clamp(0.0, 1.0) * (size.height * 0.92);
+      // Two detuned oscillators per bar give an organic, spectrum-like wobble
+      // instead of one flat scrolling blob.
+      final o1 =
+          0.5 + 0.5 * math.sin(t * twoPi * (1.0 + (i % 6) * 0.22) + i * 0.7);
+      final o2 = 0.5 + 0.5 * math.sin(t * twoPi * 2.3 - i * 0.5);
+      final wobble = o1 * 0.6 + o2 * 0.4;
+      // Blend the live mic sample with the wobble so speech still shapes it.
+      final lvl = ((levels[i] * 0.6 + drive * wobble) * env).clamp(0.0, 1.0);
+      final h = lvl * size.height * 0.96;
       final x = i * (barW + gap);
 
+      // Hue glides cyan -> violet across the field and drifts over time.
       final dist = (i - n / 2).abs() / (n / 2);
-      final c = Color.lerp(color, AppColors.violet, dist * 0.5)!;
-      final paint = Paint()
-        ..color = c.withValues(alpha: active ? 0.95 : 0.5)
-        ..style = PaintingStyle.fill;
+      final hue = (dist * 0.55 + 0.12 * math.sin(t * twoPi)).clamp(0.0, 1.0);
+      final c = Color.lerp(color, AppColors.violet, hue)!;
+
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(x, mid - h / 2, barW, math.max(h, barW)),
         Radius.circular(barW),
       );
-      if (active && lvl > 0.3) {
+      // Glow blooms with the bar height so loud peaks light up.
+      if (lvl > 0.18) {
         canvas.drawRRect(
           rect,
           Paint()
-            ..color = c.withValues(alpha: 0.35)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+            ..color = c.withValues(alpha: (active ? 0.5 : 0.2) * lvl + 0.08)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, active ? 8 : 4),
         );
       }
-      canvas.drawRRect(rect, paint);
+      canvas.drawRRect(
+        rect,
+        Paint()..color = c.withValues(alpha: active ? 0.98 : 0.45),
+      );
     }
   }
 
