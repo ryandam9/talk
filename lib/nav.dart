@@ -252,9 +252,12 @@ class _StartButton extends StatelessWidget {
   }
 }
 
-/// Top application bar: brand + search.
+/// Top application bar: brand + transcript search.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key});
+  const TopBar({super.key, required this.controller, required this.onNavigate});
+
+  final SessionController controller;
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +280,7 @@ class TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _SearchField(),
+          _SearchField(controller: controller, onNavigate: onNavigate),
         ],
       ),
     );
@@ -285,26 +288,46 @@ class TopBar extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onNavigate});
+
+  final SessionController controller;
+  final ValueChanged<int> onNavigate;
+
   @override
   Widget build(BuildContext context) {
+    final hasQuery = controller.searchQuery.isNotEmpty;
     return Container(
-      width: 240,
+      width: 280,
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: hasQuery
+              ? AppColors.cyan.withValues(alpha: 0.5)
+              : AppColors.border,
+        ),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 18, color: AppColors.textFaint),
-          SizedBox(width: 8),
+          const Icon(
+            Icons.search_rounded,
+            size: 18,
+            color: AppColors.textFaint,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
-              style: TextStyle(fontSize: 13, color: AppColors.text),
+              controller: controller.searchController,
+              style: const TextStyle(fontSize: 13, color: AppColors.text),
               cursorColor: AppColors.cyan,
-              decoration: InputDecoration(
+              onChanged: (v) {
+                controller.setSearch(v);
+                // Surface results: jump to the Transcripts page while searching.
+                if (v.trim().isNotEmpty) onNavigate(1);
+              },
+              decoration: const InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
                 hintText: 'Search transcript…',
@@ -312,6 +335,18 @@ class _SearchField extends StatelessWidget {
               ),
             ),
           ),
+          if (hasQuery)
+            GestureDetector(
+              onTap: () {
+                controller.searchController.clear();
+                controller.setSearch('');
+              },
+              child: const Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: AppColors.textDim,
+              ),
+            ),
         ],
       ),
     );

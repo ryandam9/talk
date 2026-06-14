@@ -32,6 +32,15 @@ class SessionController extends ChangeNotifier {
   final turnUserController = TextEditingController();
   final turnCredController = TextEditingController();
 
+  // Live transcript search (driven by the top-bar search field).
+  final searchController = TextEditingController();
+  String searchQuery = '';
+
+  void setSearch(String value) {
+    searchQuery = value;
+    notifyListeners();
+  }
+
   static const voices = ['ash', 'ballad', 'coral', 'sage', 'verse'];
   static const models = [
     'gpt-realtime-2',
@@ -403,6 +412,7 @@ class SessionController extends ChangeNotifier {
     stunTurnController.dispose();
     turnUserController.dispose();
     turnCredController.dispose();
+    searchController.dispose();
     super.dispose();
   }
 }

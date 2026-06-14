@@ -92,6 +92,34 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('Search filters the transcript and navigates to Logs', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    controller.transcript.addAll([
+      TranscriptEntry(role: 'user', text: 'How is the weather today?'),
+      TranscriptEntry(role: 'assistant', text: 'Tell me about WebRTC jitter.'),
+      TranscriptEntry(role: 'user', text: 'What about the buffer size?'),
+    ]);
+
+    await tester.pumpWidget(TalkApp(controller: controller));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField).first, 'jitter');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Typing jumps to the Logs page and shows a single matching result.
+    expect(find.text('Live Conversation Transcript'), findsOneWidget);
+    expect(find.text('1 result for "jitter"'), findsOneWidget);
+
+    controller.dispose();
+  });
+
   test('calculateCosts matches the original pricing for gpt-realtime-2', () {
     const stats = TokenStats(
       audioInputTokens: 1000,

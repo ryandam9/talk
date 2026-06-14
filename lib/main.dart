@@ -71,7 +71,7 @@ class _AppShellState extends State<AppShell> {
                   Expanded(
                     child: Column(
                       children: [
-                        const TopBar(),
+                        TopBar(controller: c, onNavigate: _select),
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),
