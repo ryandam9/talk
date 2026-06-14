@@ -366,38 +366,72 @@ class _Dropdown extends StatelessWidget {
       children: [
         SectionLabel(label),
         const SizedBox(height: 8),
-        Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.border),
+        DropdownMenu<String>(
+          // Recreate when the value changes elsewhere (e.g. Discard Changes) so
+          // the field reflects external updates — DropdownMenu otherwise only
+          // reads initialSelection once.
+          key: ValueKey(value),
+          initialSelection: value,
+          requestFocusOnTap: false,
+          expandedInsets: EdgeInsets.zero,
+          trailingIcon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppColors.textDim,
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: AppColors.surfaceAlt,
+          selectedTrailingIcon: const Icon(
+            Icons.keyboard_arrow_up_rounded,
+            color: AppColors.textDim,
+          ),
+          textStyle: const TextStyle(
+            color: AppColors.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: AppColors.surfaceAlt,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
+            enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppColors.textDim,
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(
+                color: AppColors.cyan.withValues(alpha: 0.6),
               ),
-              style: const TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-              items: [
-                for (final i in items)
-                  DropdownMenuItem(value: i, child: Text(display(i))),
-              ],
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
             ),
           ),
+          menuStyle: MenuStyle(
+            backgroundColor: const WidgetStatePropertyAll(AppColors.surfaceAlt),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+          onSelected: (v) {
+            if (v != null) onChanged(v);
+          },
+          dropdownMenuEntries: [
+            for (final i in items)
+              DropdownMenuEntry<String>(
+                value: i,
+                label: display(i),
+                style: ButtonStyle(
+                  foregroundColor: const WidgetStatePropertyAll(AppColors.text),
+                  textStyle: const WidgetStatePropertyAll(
+                    TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );
