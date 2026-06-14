@@ -17,13 +17,6 @@ const sidebarItems = [
   NavItem(Icons.graphic_eq_rounded, 'Configuration', 3),
 ];
 
-const topItems = [
-  NavItem(Icons.dashboard_outlined, 'Dashboard', 0),
-  NavItem(Icons.receipt_long_outlined, 'Logs', 1),
-  NavItem(Icons.history_rounded, 'History', 2),
-  NavItem(Icons.settings_outlined, 'Settings', 3),
-];
-
 /// Fixed left navigation rail.
 class Sidebar extends StatelessWidget {
   const Sidebar({
@@ -259,12 +252,12 @@ class _StartButton extends StatelessWidget {
   }
 }
 
-/// Top application bar: brand, primary tabs, search, notifications, profile.
+/// Top application bar: brand + transcript search.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, required this.current, required this.onSelect});
+  const TopBar({super.key, required this.controller, required this.onNavigate});
 
-  final int current;
-  final ValueChanged<int> onSelect;
+  final SessionController controller;
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -277,125 +270,64 @@ class TopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                const Flexible(
-                  child: Text(
-                    'OpenAI WebRTC Manager',
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: AppColors.text,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 28),
-                for (final item in topItems)
-                  _TopTab(
-                    label: item.label,
-                    active: current == item.page,
-                    onTap: () => onSelect(item.page),
-                  ),
-              ],
+          const Text(
+            'Talk',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: AppColors.text,
             ),
           ),
-          _SearchField(),
-          const SizedBox(width: 16),
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: AppColors.textDim,
-            size: 22,
-          ),
-          const SizedBox(width: 18),
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              size: 18,
-              color: AppColors.textDim,
-            ),
-          ),
+          const Spacer(),
+          _SearchField(controller: controller, onNavigate: onNavigate),
         ],
       ),
     );
   }
 }
 
-class _TopTab extends StatelessWidget {
-  const _TopTab({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AppColors.text : AppColors.textDim,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              height: 2,
-              width: 22,
-              decoration: BoxDecoration(
-                color: active ? AppColors.cyan : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onNavigate});
+
+  final SessionController controller;
+  final ValueChanged<int> onNavigate;
+
   @override
   Widget build(BuildContext context) {
+    final hasQuery = controller.searchQuery.isNotEmpty;
     return Container(
-      width: 240,
+      width: 280,
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: hasQuery
+              ? AppColors.cyan.withValues(alpha: 0.5)
+              : AppColors.border,
+        ),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 18, color: AppColors.textFaint),
-          SizedBox(width: 8),
+          const Icon(
+            Icons.search_rounded,
+            size: 18,
+            color: AppColors.textFaint,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
-              style: TextStyle(fontSize: 13, color: AppColors.text),
+              controller: controller.searchController,
+              style: const TextStyle(fontSize: 13, color: AppColors.text),
               cursorColor: AppColors.cyan,
-              decoration: InputDecoration(
+              onChanged: (v) {
+                controller.setSearch(v);
+                // Surface results: jump to the Transcripts page while searching.
+                if (v.trim().isNotEmpty) onNavigate(1);
+              },
+              decoration: const InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
                 hintText: 'Search transcript…',
@@ -403,6 +335,18 @@ class _SearchField extends StatelessWidget {
               ),
             ),
           ),
+          if (hasQuery)
+            GestureDetector(
+              onTap: () {
+                controller.searchController.clear();
+                controller.setSearch('');
+              },
+              child: const Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: AppColors.textDim,
+              ),
+            ),
         ],
       ),
     );

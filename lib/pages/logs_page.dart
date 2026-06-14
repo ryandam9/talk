@@ -12,6 +12,14 @@ class LogsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final query = c.searchQuery.trim();
+    final searching = query.isNotEmpty;
+    final entries = searching
+        ? c.transcript
+              .where((e) => e.text.toLowerCase().contains(query.toLowerCase()))
+              .toList()
+        : c.transcript;
+
     return Column(
       children: [
         Expanded(
@@ -20,14 +28,23 @@ class LogsPage extends StatelessWidget {
             children: [
               _header(),
               const SizedBox(height: 28),
-              if (c.transcript.isEmpty && !c.isLive)
+              if (searching) ...[
+                _searchBar(entries.length),
+                const SizedBox(height: 20),
+              ],
+              if (entries.isEmpty && searching)
+                _noMatches(query)
+              else if (entries.isEmpty && !c.isLive)
                 _emptyState()
               else ...[
-                for (final e in c.transcript) ...[
-                  _bubble(e),
+                for (final e in entries) ...[
+                  _bubble(e, query),
                   const SizedBox(height: 22),
                 ],
-                if (c.isLive) ...[_statRow(), const SizedBox(height: 22)],
+                if (!searching && c.isLive) ...[
+                  _statRow(),
+                  const SizedBox(height: 22),
+                ],
               ],
             ],
           ),
@@ -35,6 +52,94 @@ class LogsPage extends StatelessWidget {
         _composer(),
       ],
     );
+  }
+
+  Widget _searchBar(int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, size: 16, color: AppColors.cyan),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '$count result${count == 1 ? '' : 's'} for "${c.searchQuery.trim()}"',
+              style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+            ),
+          ),
+          GestureDetector(
+            onTap: () {
+              c.searchController.clear();
+              c.setSearch('');
+            },
+            child: const Text(
+              'Clear',
+              style: TextStyle(
+                color: AppColors.cyan,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _noMatches(String query) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 64),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 48,
+              color: AppColors.textFaint.withValues(alpha: 0.6),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'No transcript lines match "$query".',
+              style: const TextStyle(color: AppColors.textDim, fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds a Text that highlights occurrences of [query] within [text].
+  Widget _highlighted(String text, String query, TextStyle style) {
+    if (query.isEmpty) return Text(text, style: style);
+    final lower = text.toLowerCase();
+    final q = query.toLowerCase();
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (true) {
+      final idx = lower.indexOf(q, start);
+      if (idx < 0) {
+        spans.add(TextSpan(text: text.substring(start)));
+        break;
+      }
+      if (idx > start) spans.add(TextSpan(text: text.substring(start, idx)));
+      spans.add(
+        TextSpan(
+          text: text.substring(idx, idx + q.length),
+          style: const TextStyle(
+            backgroundColor: Color(0x552DD6E0),
+            color: AppColors.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+      start = idx + q.length;
+    }
+    return Text.rich(TextSpan(style: style, children: spans));
   }
 
   Widget _emptyState() {
@@ -148,7 +253,7 @@ class LogsPage extends StatelessWidget {
     return '${months[t.month - 1]} ${t.day}, ${t.year}';
   }
 
-  Widget _bubble(TranscriptEntry e) {
+  Widget _bubble(TranscriptEntry e, String query) {
     if (e.isUser) {
       return Row(
         children: [
@@ -160,9 +265,10 @@ class LogsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Text(
+              child: _highlighted(
                 e.text,
-                style: const TextStyle(fontSize: 15, height: 1.5),
+                query,
+                const TextStyle(fontSize: 15, height: 1.5),
               ),
             ),
           ),
@@ -214,9 +320,10 @@ class LogsPage extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                        child: Text(
+                        child: _highlighted(
                           e.text,
-                          style: const TextStyle(fontSize: 15, height: 1.55),
+                          query,
+                          const TextStyle(fontSize: 15, height: 1.55),
                         ),
                       ),
                     ),
