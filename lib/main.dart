@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -22,21 +20,13 @@ void main() {
     ),
   );
 
-  final controller = SessionController();
-
-  // Demo helpers for showcasing / screenshots without an API key.
-  final env = Platform.environment;
-  if (env['TALK_DEMO'] == '1') controller.startSimulation();
-  final initialPage = int.tryParse(env['TALK_PAGE'] ?? '') ?? 0;
-
-  runApp(TalkApp(controller: controller, initialPage: initialPage));
+  runApp(TalkApp(controller: SessionController()));
 }
 
 class TalkApp extends StatelessWidget {
-  const TalkApp({super.key, required this.controller, this.initialPage = 0});
+  const TalkApp({super.key, required this.controller});
 
   final SessionController controller;
-  final int initialPage;
 
   @override
   Widget build(BuildContext context) {
@@ -44,22 +34,21 @@ class TalkApp extends StatelessWidget {
       title: 'OpenAI WebRTC Manager',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: AppShell(controller: controller, initialPage: initialPage),
+      home: AppShell(controller: controller),
     );
   }
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller, this.initialPage = 0});
+  const AppShell({super.key, required this.controller});
   final SessionController controller;
-  final int initialPage;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  late int _page = widget.initialPage;
+  int _page = 0;
 
   SessionController get c => widget.controller;
 

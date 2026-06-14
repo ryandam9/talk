@@ -18,9 +18,7 @@ class ConfigurationPage extends StatelessWidget {
             children: [
               _modelVoice(),
               const SizedBox(height: 24),
-              _network(),
-              const SizedBox(height: 24),
-              _advanced(),
+              _connection(),
             ],
           ),
         ),
@@ -35,6 +33,28 @@ class ConfigurationPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const CardTitle(icon: Icons.tune_rounded, title: 'AI Model & Voice'),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              const SectionLabel('OpenAI API Token'),
+              const SizedBox(width: 8),
+              Text(
+                'required',
+                style: TextStyle(
+                  color: AppColors.red.withValues(alpha: 0.9),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _TokenField(controller: c.tokenController),
+          const SizedBox(height: 6),
+          const Text(
+            'Sent directly to OpenAI from this device and stored locally.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -73,53 +93,46 @@ class ConfigurationPage extends StatelessWidget {
     );
   }
 
-  Widget _network() {
+  Widget _connection() {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CardTitle(
-            icon: Icons.dns_rounded,
-            title: 'Network & RTC Servers',
+          const CardTitle(icon: Icons.dns_rounded, title: 'Connection'),
+          const SizedBox(height: 20),
+          const SectionLabel('STUN / TURN server'),
+          const SizedBox(height: 8),
+          _Field(controller: c.stunTurnController, hint: 'stun:host:port'),
+          const SizedBox(height: 6),
+          const Text(
+            'Passed to the WebRTC peer connection. STUN works without '
+            'credentials; TURN also needs the username & credential below.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                flex: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('STUN/TURN Endpoint'),
+                    const SectionLabel('TURN Username'),
                     const SizedBox(height: 8),
-                    _Field(controller: c.stunTurnController, hint: 'turn:…'),
+                    _Field(controller: c.turnUserController, hint: 'optional'),
                   ],
                 ),
               ),
-              const SizedBox(width: 24),
+              const SizedBox(width: 20),
               Expanded(
-                flex: 4,
-                child: _Dropdown(
-                  label: 'Region',
-                  value: c.region,
-                  items: SessionController.regions,
-                  display: (s) => s,
-                  onChanged: (v) => c.update(() => c.region = v),
-                ),
-              ),
-              const SizedBox(width: 24),
-              Expanded(
-                flex: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('Transport Protocol'),
+                    const SectionLabel('TURN Credential'),
                     const SizedBox(height: 8),
-                    _Segmented(
-                      options: const ['UDP', 'TCP'],
-                      value: c.transport,
-                      onChanged: (v) => c.update(() => c.transport = v),
+                    _Field(
+                      controller: c.turnCredController,
+                      hint: 'optional',
+                      obscure: true,
                     ),
                   ],
                 ),
@@ -128,26 +141,22 @@ class ConfigurationPage extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: AppColors.green,
-                  shape: BoxShape.circle,
+              SizedBox(
+                width: 220,
+                child: _ParamTile(
+                  label: 'Max Audio Bitrate',
+                  value: '${c.maxBitrate} kbps',
+                  onTap: () => c.update(() {
+                    const opts = [32, 48, 64, 96, 128, 192, 256];
+                    c.maxBitrate =
+                        opts[(opts.indexOf(c.maxBitrate) + 1) % opts.length];
+                  }),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Latency: ${c.isLive ? c.telemetry.rttMs.round() : 24}ms',
-                style: const TextStyle(color: AppColors.textDim, fontSize: 13),
-              ),
-              const Spacer(),
-              GhostButton(
-                label: 'Test Connection',
-                icon: Icons.wifi_tethering_rounded,
-                onTap: () {},
-              ),
+              const SizedBox(width: 16),
+              Expanded(child: _liveReadout()),
             ],
           ),
         ],
@@ -155,55 +164,34 @@ class ConfigurationPage extends StatelessWidget {
     );
   }
 
-  Widget _advanced() {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _liveReadout() {
+    final t = c.telemetry;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
         children: [
-          const CardTitle(
-            icon: Icons.data_object_rounded,
-            title: 'Advanced Parameters',
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: c.isLive ? AppColors.green : AppColors.textFaint,
+              shape: BoxShape.circle,
+            ),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _ParamTile(
-                  label: 'Max Bitrate',
-                  value: '${c.maxBitrate} kbps',
-                  onTap: () => c.update(() {
-                    const opts = [64, 96, 128, 192, 256];
-                    c.maxBitrate =
-                        opts[(opts.indexOf(c.maxBitrate) + 1) % opts.length];
-                  }),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _ParamTile(label: 'Audio Codec', value: 'Opus (48kHz)'),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _ParamTile(
-                  label: 'Buffer Size',
-                  value: '${c.bufferFrames} frames',
-                  onTap: () => c.update(() {
-                    const opts = [512, 1024, 2048, 4096];
-                    c.bufferFrames =
-                        opts[(opts.indexOf(c.bufferFrames) + 1) % opts.length];
-                  }),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _ParamTile(
-                  label: 'ICE Lite',
-                  value: c.iceLite ? 'Enabled' : 'Disabled',
-                  valueColor: c.iceLite ? AppColors.green : AppColors.red,
-                  onTap: () => c.update(() => c.iceLite = !c.iceLite),
-                ),
-              ),
-            ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              c.isLive
+                  ? 'Live · ${t.codecLabel} · ${t.rttMs.round()}ms RTT · ${t.srtpCipher}'
+                  : 'Not connected — codec, latency and encryption appear here '
+                        'during a live session.',
+              style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+            ),
           ),
         ],
       ),
@@ -223,9 +211,7 @@ class ConfigurationPage extends StatelessWidget {
           TextButton(
             onPressed: () async {
               await c.reloadConfig();
-              if (context.mounted) {
-                _snack(context, 'Changes discarded');
-              }
+              if (context.mounted) _snack(context, 'Changes discarded');
             },
             child: const Text(
               'Discard Changes',
@@ -259,6 +245,64 @@ class ConfigurationPage extends StatelessWidget {
 
   static String _cap(String s) =>
       s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+}
+
+/// API token field with a show/hide toggle.
+class _TokenField extends StatefulWidget {
+  const _TokenField({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  State<_TokenField> createState() => _TokenFieldState();
+}
+
+class _TokenFieldState extends State<_TokenField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: widget.controller,
+      obscureText: _obscure,
+      cursorColor: AppColors.cyan,
+      style: const TextStyle(
+        color: AppColors.text,
+        fontSize: 14,
+        fontFamily: 'monospace',
+      ),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.surfaceAlt,
+        hintText: 'sk-…',
+        hintStyle: const TextStyle(color: AppColors.textFaint, fontSize: 13.5),
+        prefixIcon: const Icon(
+          Icons.key_rounded,
+          size: 18,
+          color: AppColors.textDim,
+        ),
+        suffixIcon: IconButton(
+          icon: Icon(
+            _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+            size: 18,
+            color: AppColors.textDim,
+          ),
+          onPressed: () => setState(() => _obscure = !_obscure),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: AppColors.cyan.withValues(alpha: 0.6)),
+        ),
+      ),
+    );
+  }
 }
 
 class _Dropdown extends StatelessWidget {
@@ -326,17 +370,20 @@ class _Field extends StatelessWidget {
     required this.controller,
     required this.hint,
     this.maxLines = 1,
+    this.obscure = false,
   });
   final TextEditingController controller;
   final String hint;
   final int maxLines;
+  final bool obscure;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      maxLines: maxLines,
-      minLines: maxLines,
+      maxLines: obscure ? 1 : maxLines,
+      minLines: obscure ? 1 : maxLines,
+      obscureText: obscure,
       cursorColor: AppColors.cyan,
       style: const TextStyle(color: AppColors.text, fontSize: 14),
       decoration: InputDecoration(
@@ -361,70 +408,10 @@ class _Field extends StatelessWidget {
   }
 }
 
-class _Segmented extends StatelessWidget {
-  const _Segmented({
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
-  final List<String> options;
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          for (final o in options)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(o),
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: value == o
-                        ? AppColors.surfaceHover
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(7),
-                    border: value == o
-                        ? Border.all(color: AppColors.border)
-                        : null,
-                  ),
-                  child: Text(
-                    o,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: value == o ? AppColors.text : AppColors.textDim,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ParamTile extends StatelessWidget {
-  const _ParamTile({
-    required this.label,
-    required this.value,
-    this.valueColor = AppColors.text,
-    this.onTap,
-  });
+  const _ParamTile({required this.label, required this.value, this.onTap});
   final String label;
   final String value;
-  final Color valueColor;
   final VoidCallback? onTap;
 
   @override
@@ -436,7 +423,7 @@ class _ParamTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.border),
@@ -444,14 +431,31 @@ class _ParamTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppText.label),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.label,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (onTap != null)
+                    const Icon(
+                      Icons.unfold_more_rounded,
+                      size: 14,
+                      color: AppColors.textFaint,
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
                 value,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: valueColor,
+                  color: AppColors.text,
                 ),
               ),
             ],

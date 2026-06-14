@@ -20,13 +20,15 @@ class LogsPage extends StatelessWidget {
             children: [
               _header(),
               const SizedBox(height: 28),
-              for (final e in c.transcript) ...[
-                _bubble(e),
-                const SizedBox(height: 22),
+              if (c.transcript.isEmpty && !c.isLive)
+                _emptyState()
+              else ...[
+                for (final e in c.transcript) ...[
+                  _bubble(e),
+                  const SizedBox(height: 22),
+                ],
+                if (c.isLive) ...[_statRow(), const SizedBox(height: 22)],
               ],
-              _statRow(),
-              const SizedBox(height: 22),
-              if (c.transcript.isNotEmpty) _assistantOffer(),
             ],
           ),
         ),
@@ -35,8 +37,37 @@ class LogsPage extends StatelessWidget {
     );
   }
 
+  Widget _emptyState() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 80),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.forum_outlined,
+              size: 52,
+              color: AppColors.textFaint.withValues(alpha: 0.6),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No conversation yet',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Start a session and your spoken words and the model’s '
+              'replies will appear here in real time.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textDim, fontSize: 13.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _header() {
-    final dur = c.isLive ? c.elapsed : const Duration(minutes: 14, seconds: 22);
+    final dur = c.elapsed;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -251,8 +282,7 @@ class LogsPage extends StatelessWidget {
   }
 
   Widget _streamHealth() {
-    final pct = (c.telemetry.health * 100);
-    final value = c.isLive ? pct : 99.8;
+    final value = c.telemetry.health * 100;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,10 +302,10 @@ class LogsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
-                '↑ 0.2%',
-                style: TextStyle(
-                  color: AppColors.green,
+              Text(
+                '${c.telemetry.packetLoss.toStringAsFixed(2)}% loss',
+                style: const TextStyle(
+                  color: AppColors.textDim,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -298,7 +328,7 @@ class LogsPage extends StatelessWidget {
   }
 
   Widget _processingLoad() {
-    final jitter = c.isLive ? c.telemetry.jitterMs.round() : 12;
+    final jitter = c.telemetry.jitterMs.round();
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,44 +372,6 @@ class LogsPage extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _assistantOffer() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            _avatar(),
-            const SizedBox(width: 12),
-            const Text(
-              'OPENAI ASSISTANT',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
-                color: AppColors.cyan,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              fmtClock(DateTime.now()),
-              style: const TextStyle(color: AppColors.textDim, fontSize: 12),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.only(left: 44),
-          child: Text(
-            'I\'ve generated a suggested configuration update for your TURN '
-            'server credentials. Would you like me to display the JSON or apply '
-            'it to your current environment?',
-            style: const TextStyle(fontSize: 15, height: 1.55),
-          ),
-        ),
-      ],
     );
   }
 

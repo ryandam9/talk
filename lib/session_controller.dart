@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'history_store.dart';
 import 'models.dart';
 import 'pricing.dart';
 import 'realtime_session.dart';
@@ -23,9 +24,13 @@ class SessionController extends ChangeNotifier {
   // ---- configuration (persisted) ----
   final tokenController = TextEditingController();
   final contextController = TextEditingController();
+  // Optional extra ICE server. STUN works without credentials; TURN needs the
+  // username/credential pair below.
   final stunTurnController = TextEditingController(
-    text: 'turn:global.relay.openai.com:443',
+    text: 'stun:stun.l.google.com:19302',
   );
+  final turnUserController = TextEditingController();
+  final turnCredController = TextEditingController();
 
   static const voices = ['ash', 'ballad', 'coral', 'sage', 'verse'];
   static const models = [
@@ -34,20 +39,10 @@ class SessionController extends ChangeNotifier {
     'gpt-realtime-mini',
     'gpt-realtime',
   ];
-  static const regions = [
-    'US East (Virginia)',
-    'US West (Oregon)',
-    'EU West (Ireland)',
-    'Asia Pacific (Tokyo)',
-  ];
 
   String voice = voices.first;
   String model = models.first;
-  String region = regions.first;
-  String transport = 'UDP'; // UDP | TCP
-  int maxBitrate = 128; // kbps
-  int bufferFrames = 1024;
-  bool iceLite = false;
+  int maxBitrate = 128; // kbps — applied to the audio sender
 
   // ---- live session state ----
   RealtimeSession? _session;
@@ -79,23 +74,19 @@ class SessionController extends ChangeNotifier {
   final List<EventEntry> events = [];
 
   final List<SessionRecord> history = [];
+  final HistoryStore _store = HistoryStore();
 
-  bool simulated = false;
-  Timer? _sim;
-
-  bool get isRunning => _session != null || simulated;
+  bool get isRunning => _session != null;
   bool get isLive => isRunning && !connecting;
 
   static const _kToken = 'openai_api_key';
   static const _kModel = 'openai_realtime_model';
   static const _kVoice = 'openai_voice';
   static const _kContext = 'session_context';
-  static const _kRegion = 'rtc_region';
-  static const _kTransport = 'rtc_transport';
   static const _kBitrate = 'rtc_bitrate';
-  static const _kBuffer = 'rtc_buffer';
-  static const _kIceLite = 'rtc_ice_lite';
   static const _kStun = 'rtc_stun';
+  static const _kTurnUser = 'rtc_turn_user';
+  static const _kTurnCred = 'rtc_turn_cred';
   static const _kHistory = 'session_history';
 
   void _readConfig(SharedPreferences p) {
@@ -105,15 +96,31 @@ class SessionController extends ChangeNotifier {
     if (savedModel != null && models.contains(savedModel)) model = savedModel;
     final savedVoice = p.getString(_kVoice);
     if (savedVoice != null && voices.contains(savedVoice)) voice = savedVoice;
-    final savedRegion = p.getString(_kRegion);
-    if (savedRegion != null && regions.contains(savedRegion)) {
-      region = savedRegion;
-    }
-    transport = p.getString(_kTransport) ?? transport;
     maxBitrate = p.getInt(_kBitrate) ?? maxBitrate;
-    bufferFrames = p.getInt(_kBuffer) ?? bufferFrames;
-    iceLite = p.getBool(_kIceLite) ?? iceLite;
     stunTurnController.text = p.getString(_kStun) ?? stunTurnController.text;
+    turnUserController.text = p.getString(_kTurnUser) ?? '';
+    turnCredController.text = p.getString(_kTurnCred) ?? '';
+  }
+
+  /// Builds the optional extra ICE server list from the configured endpoint.
+  /// STUN URLs are used as-is; TURN URLs are only included when credentials
+  /// are supplied (a credential-less TURN entry is useless and can error).
+  List<Map<String, dynamic>> buildIceServers() {
+    final url = stunTurnController.text.trim();
+    if (url.isEmpty) return const [];
+    if (url.startsWith('turn:') || url.startsWith('turns:')) {
+      if (turnUserController.text.trim().isEmpty) return const [];
+      return [
+        {
+          'urls': url,
+          'username': turnUserController.text.trim(),
+          'credential': turnCredController.text,
+        },
+      ];
+    }
+    return [
+      {'urls': url},
+    ];
   }
 
   /// Re-reads persisted settings, discarding unsaved in-memory edits.
@@ -124,23 +131,37 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    _readConfig(p);
+    try {
+      final p = await SharedPreferences.getInstance();
+      _readConfig(p);
+      notifyListeners();
 
-    final rawHistory = p.getStringList(_kHistory);
-    if (rawHistory != null) {
+      // History lives in SQLite. Open the database, migrate any legacy
+      // shared_preferences records once, then load.
+      await _store.init();
+      await _migrateLegacyHistory(p);
+      final records = await _store.all();
       history
         ..clear()
-        ..addAll(
-          rawHistory.map(
-            (e) =>
-                SessionRecord.fromJson(jsonDecode(e) as Map<String, dynamic>),
-          ),
-        );
+        ..addAll(records);
+      notifyListeners();
+    } catch (_) {
+      // Tests / platforms without plugin channels: degrade to empty state.
     }
-    if (history.isEmpty) _seedDemoHistory();
-    if (transcript.isEmpty) _seedDemoTranscript();
-    notifyListeners();
+  }
+
+  Future<void> _migrateLegacyHistory(SharedPreferences p) async {
+    final legacy = p.getStringList(_kHistory);
+    if (legacy == null || legacy.isEmpty) return;
+    if (!_store.isReady) return;
+    if (await _store.count() == 0) {
+      for (final e in legacy) {
+        await _store.insert(
+          SessionRecord.fromJson(jsonDecode(e) as Map<String, dynamic>),
+        );
+      }
+    }
+    await p.remove(_kHistory);
   }
 
   Future<void> saveConfig() async {
@@ -149,23 +170,11 @@ class SessionController extends ChangeNotifier {
     await p.setString(_kModel, model);
     await p.setString(_kVoice, voice);
     await p.setString(_kContext, contextController.text);
-    await p.setString(_kRegion, region);
-    await p.setString(_kTransport, transport);
     await p.setInt(_kBitrate, maxBitrate);
-    await p.setInt(_kBuffer, bufferFrames);
-    await p.setBool(_kIceLite, iceLite);
     await p.setString(_kStun, stunTurnController.text);
+    await p.setString(_kTurnUser, turnUserController.text);
+    await p.setString(_kTurnCred, turnCredController.text);
     notifyListeners();
-  }
-
-  Future<void> _saveHistory() async {
-    final p = await SharedPreferences.getInstance();
-    // Keep only real (non-demo) records persisted, capped at 100.
-    final real = history.where((r) => !_demoRecords.contains(r)).toList();
-    await p.setStringList(
-      _kHistory,
-      real.take(100).map((r) => jsonEncode(r.toJson())).toList(),
-    );
   }
 
   void update(VoidCallback fn) {
@@ -207,6 +216,8 @@ class SessionController extends ChangeNotifier {
         voice: voice,
         model: model,
         documentText: contextController.text.trim(),
+        iceServers: buildIceServers(),
+        maxAudioBitrateKbps: maxBitrate,
         onEvent: _onEvent,
         onResponseDone: _onResponseDone,
         onTranscript: (t) => _onTranscript('assistant', t),
@@ -244,84 +255,7 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  /// Starts a fully local simulated session — no network, no API key — so the
-  /// dashboard can be demoed live. Clearly surfaced as "SIMULATED" in the UI.
-  void startSimulation() {
-    if (isRunning) return;
-    final rnd = Random();
-    simulated = true;
-    connecting = false;
-    micMuted = false;
-    sessionId = _newSessionId();
-    startedAt = DateTime.now().subtract(
-      const Duration(minutes: 14, seconds: 32),
-    );
-    statusKind = StatusKind.success;
-    statusText = 'Simulated session running.';
-    speakerState = 'Listening…';
-    telemetry = const Telemetry(
-      rttMs: 42,
-      jitterMs: 12,
-      packetLoss: 0.02,
-      codec: 'opus',
-      clockRate: 48000,
-      srtpCipher: 'SRTP_AES_256',
-    );
-    sessionTotals = const TokenStats(
-      audioInputTokens: 4100,
-      textInputTokens: 700,
-      cachedInputTokens: 300,
-      audioOutputTokens: 6200,
-      textOutputTokens: 1100,
-    );
-    sessionCosts = calculateCosts(sessionTotals, model);
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (startedAt != null) elapsed = DateTime.now().difference(startedAt!);
-      notifyListeners();
-    });
-    _sim = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      final speaking = rnd.nextDouble() > 0.35;
-      final lvl = speaking
-          ? 0.3 + rnd.nextDouble() * 0.7
-          : rnd.nextDouble() * 0.1;
-      audioLevel = audioLevel * 0.5 + lvl * 0.5;
-      audioActive = speaking;
-      speakerState = speaking ? 'Speaking…' : 'Listening…';
-      waveform.removeAt(0);
-      waveform.add(audioLevel.clamp(0.0, 1.0));
-      telemetry = Telemetry(
-        rttMs: 38 + rnd.nextDouble() * 10,
-        jitterMs: 9 + rnd.nextDouble() * 7,
-        packetLoss: rnd.nextDouble() * 0.06,
-        codec: 'opus',
-        clockRate: 48000,
-        srtpCipher: 'SRTP_AES_256',
-      );
-      notifyListeners();
-    });
-    notifyListeners();
-  }
-
   Future<void> stop({bool failed = false}) async {
-    _sim?.cancel();
-    _sim = null;
-    if (simulated) {
-      simulated = false;
-      _clock?.cancel();
-      _clock = null;
-      audioActive = false;
-      audioLevel = 0;
-      for (var i = 0; i < waveform.length; i++) {
-        waveform[i] = 0;
-      }
-      startedAt = null;
-      telemetry = const Telemetry();
-      speakerState = 'Idle';
-      statusKind = StatusKind.none;
-      statusText = 'Session ended.';
-      notifyListeners();
-      return;
-    }
     final session = _session;
     final started = startedAt;
     final totals = sessionTotals;
@@ -332,19 +266,17 @@ class SessionController extends ChangeNotifier {
 
     // Record finished session if it produced any usage.
     if (started != null && (failed || _hasUsage(totals)) && session != null) {
-      history.insert(
-        0,
-        SessionRecord(
-          startedAt: started,
-          duration: DateTime.now().difference(started),
-          stats: totals,
-          costs: sessionCosts,
-          status: failed ? SessionStatus.failed : SessionStatus.completed,
-          model: model,
-          voice: voice,
-        ),
+      final record = SessionRecord(
+        startedAt: started,
+        duration: DateTime.now().difference(started),
+        stats: totals,
+        costs: sessionCosts,
+        status: failed ? SessionStatus.failed : SessionStatus.completed,
+        model: model,
+        voice: voice,
       );
-      await _saveHistory();
+      history.insert(0, record);
+      await _store.insert(record);
     }
 
     connecting = false;
@@ -444,126 +376,23 @@ class SessionController extends ChangeNotifier {
           s.textOutputTokens >
       0;
 
-  // ---- demo seed (hybrid: only when nothing real exists) ----
-  final List<SessionRecord> _demoRecords = [];
-
-  void _seedDemoHistory() {
-    final now = DateTime.now();
-    SessionRecord rec(
-      int hAgo,
-      int sec,
-      SessionStatus status,
-      TokenStats s,
-      String model,
-      String voice,
-    ) {
-      final r = SessionRecord(
-        startedAt: now.subtract(Duration(hours: hAgo)),
-        duration: Duration(seconds: sec),
-        stats: s,
-        costs: calculateCosts(s, model),
-        status: status,
-        model: model,
-        voice: voice,
-      );
-      _demoRecords.add(r);
-      return r;
+  /// Tokens consumed per calendar day across recorded history, oldest → newest,
+  /// for the throughput chart (real data only).
+  List<int> tokensPerDay({int days = 14}) {
+    final today = DateTime.now();
+    final buckets = List<int>.filled(days, 0);
+    for (final r in history) {
+      final dayIndex = days - 1 - today.difference(r.startedAt).inDays;
+      if (dayIndex < 0 || dayIndex >= days) continue;
+      buckets[dayIndex] +=
+          r.stats.audioInputTokens +
+          r.stats.textInputTokens +
+          r.stats.cachedInputTokens +
+          r.stats.audioOutputTokens +
+          r.stats.textOutputTokens;
     }
-
-    history.addAll([
-      rec(
-        2,
-        942,
-        SessionStatus.completed,
-        const TokenStats(
-          audioInputTokens: 8200,
-          textInputTokens: 1400,
-          cachedInputTokens: 2800,
-          audioOutputTokens: 2100,
-          textOutputTokens: 700,
-        ),
-        'gpt-realtime-2',
-        'coral',
-      ),
-      rec(
-        5,
-        3852,
-        SessionStatus.completed,
-        const TokenStats(
-          audioInputTokens: 42100,
-          textInputTokens: 5200,
-          cachedInputTokens: 10900,
-          audioOutputTokens: 8400,
-          textOutputTokens: 2500,
-        ),
-        'gpt-realtime-2',
-        'sage',
-      ),
-      rec(
-        14,
-        135,
-        SessionStatus.failed,
-        const TokenStats(audioInputTokens: 800, textInputTokens: 300),
-        'gpt-realtime-mini',
-        'ash',
-      ),
-      rec(
-        19,
-        1921,
-        SessionStatus.completed,
-        const TokenStats(
-          audioInputTokens: 15400,
-          textInputTokens: 2100,
-          cachedInputTokens: 5000,
-          audioOutputTokens: 4200,
-          textOutputTokens: 800,
-        ),
-        'gpt-realtime-1.5',
-        'verse',
-      ),
-      rec(
-        29,
-        535,
-        SessionStatus.archived,
-        const TokenStats(
-          audioInputTokens: 4200,
-          textInputTokens: 900,
-          cachedInputTokens: 1600,
-          audioOutputTokens: 1200,
-          textOutputTokens: 400,
-        ),
-        'gpt-realtime',
-        'ballad',
-      ),
-    ]);
+    return buckets;
   }
-
-  void _seedDemoTranscript() {
-    final base = DateTime.now().subtract(const Duration(minutes: 3));
-    transcript.addAll([
-      TranscriptEntry(
-        role: 'user',
-        text: 'Hey, can you help me optimize my WebRTC connection settings?',
-        time: base,
-      ),
-      TranscriptEntry(
-        role: 'assistant',
-        text:
-            'Of course! To optimize your connection, we should look at your '
-            'TURN server configuration and ensure you\'re using a low-latency '
-            'codec like Opus with a reduced frame size.',
-        time: base.add(const Duration(seconds: 3)),
-      ),
-      TranscriptEntry(
-        role: 'user',
-        text: 'That makes sense. What about the buffer size?',
-        time: base.add(const Duration(seconds: 68)),
-      ),
-    ]);
-    lastTranscript = transcript.last.text;
-  }
-
-  bool isDemo(SessionRecord r) => _demoRecords.contains(r);
 
   @override
   void dispose() {
@@ -572,6 +401,8 @@ class SessionController extends ChangeNotifier {
     tokenController.dispose();
     contextController.dispose();
     stunTurnController.dispose();
+    turnUserController.dispose();
+    turnCredController.dispose();
     super.dispose();
   }
 }

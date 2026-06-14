@@ -26,12 +26,21 @@ class RealtimeSession {
     required this.onAudioLevel,
     this.onUserTranscript,
     this.onTelemetry,
+    this.iceServers = const [],
+    this.maxAudioBitrateKbps = 0,
   });
 
   final String token;
   final String voice;
   final String model;
   final String documentText;
+
+  /// Extra ICE servers (STUN/TURN) supplied by the user, passed to the peer
+  /// connection. OpenAI also returns its own relay in the SDP answer.
+  final List<Map<String, dynamic>> iceServers;
+
+  /// Optional cap applied to the outgoing audio encoding (0 = no cap).
+  final int maxAudioBitrateKbps;
 
   /// Called for every JSON event received on the data channel.
   final void Function(Map<String, dynamic> event) onEvent;
@@ -71,7 +80,7 @@ class RealtimeSession {
   /// Establishes the session. Throws on failure; callers should [stop] on error.
   Future<void> start() async {
     final pc = await createPeerConnection(<String, dynamic>{
-      'iceServers': <dynamic>[],
+      'iceServers': iceServers,
     });
     _pc = pc;
 
@@ -155,7 +164,43 @@ class RealtimeSession {
 
     await pc.setRemoteDescription(RTCSessionDescription(body, 'answer'));
 
+    await _applyAudioBitrate();
     _startAudioLevelPolling();
+  }
+
+  /// Caps the outgoing audio encoding bitrate via the sender parameters.
+  /// Best-effort: platform differences are swallowed rather than failing the
+  /// session.
+  Future<void> _applyAudioBitrate() async {
+    final pc = _pc;
+    if (pc == null || maxAudioBitrateKbps <= 0) return;
+    try {
+      final senders = await pc.getSenders();
+      for (final sender in senders) {
+        if (sender.track?.kind != 'audio') continue;
+        final params = sender.parameters;
+        final existing = params.encodings;
+        final encodings = (existing == null || existing.isEmpty)
+            ? [RTCRtpEncoding(maxBitrate: maxAudioBitrateKbps * 1000)]
+            : existing
+                  .map(
+                    (e) => RTCRtpEncoding(
+                      rid: e.rid,
+                      active: e.active,
+                      maxBitrate: maxAudioBitrateKbps * 1000,
+                      minBitrate: e.minBitrate,
+                      maxFramerate: e.maxFramerate,
+                      numTemporalLayers: e.numTemporalLayers,
+                      scaleResolutionDownBy: e.scaleResolutionDownBy,
+                    ),
+                  )
+                  .toList();
+        params.encodings = encodings;
+        await sender.setParameters(params);
+      }
+    } catch (_) {
+      // Bitrate capping is best-effort.
+    }
   }
 
   void _handleEvent(String? data) {
