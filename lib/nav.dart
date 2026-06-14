@@ -14,7 +14,7 @@ const sidebarItems = [
   NavItem(Icons.mic_none_rounded, 'Live Session', 0),
   NavItem(Icons.subject_rounded, 'Transcripts', 1),
   NavItem(Icons.bar_chart_rounded, 'Analytics', 2),
-  NavItem(Icons.graphic_eq_rounded, 'Configuration', 3),
+  NavItem(Icons.settings_rounded, 'Settings', 3),
 ];
 
 /// Fixed left navigation rail.
