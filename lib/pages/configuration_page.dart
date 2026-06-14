@@ -93,7 +93,15 @@ class ConfigurationPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 20),
-              const Expanded(child: SizedBox()),
+              Expanded(
+                child: _Dropdown(
+                  label: 'Transcribe Model',
+                  value: c.transcriptionModel,
+                  items: SessionController.transcriptionModels,
+                  display: (s) => s,
+                  onChanged: (v) => c.update(() => c.transcriptionModel = v),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),

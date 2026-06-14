@@ -65,8 +65,18 @@ class SessionController extends ChangeNotifier {
     'gpt-realtime',
   ];
 
+  // Input speech-to-text models for audio.input.transcription. Exposed in
+  // Configuration so the choice isn't hardcoded; gpt-4o-mini-transcribe is the
+  // default because whisper-1 is prone to hallucinating phrases on non-speech.
+  static const transcriptionModels = [
+    'gpt-4o-mini-transcribe',
+    'gpt-4o-transcribe',
+    'whisper-1',
+  ];
+
   String voice = voices.first;
   String model = models.first;
+  String transcriptionModel = transcriptionModels.first;
   int maxBitrate = 128; // kbps — applied to the audio sender
 
   // ---- live session state ----
@@ -116,6 +126,7 @@ class SessionController extends ChangeNotifier {
 
   static const _kToken = 'openai_api_key';
   static const _kModel = 'openai_realtime_model';
+  static const _kTranscription = 'openai_transcription_model';
   static const _kVoice = 'openai_voice';
   static const _kContext = 'session_context';
   static const _kBitrate = 'rtc_bitrate';
@@ -130,6 +141,11 @@ class SessionController extends ChangeNotifier {
     contextController.text = p.getString(_kContext) ?? '';
     final savedModel = p.getString(_kModel);
     if (savedModel != null && models.contains(savedModel)) model = savedModel;
+    final savedTranscription = p.getString(_kTranscription);
+    if (savedTranscription != null &&
+        transcriptionModels.contains(savedTranscription)) {
+      transcriptionModel = savedTranscription;
+    }
     final savedVoice = p.getString(_kVoice);
     if (savedVoice != null && voices.contains(savedVoice)) voice = savedVoice;
     maxBitrate = p.getInt(_kBitrate) ?? maxBitrate;
@@ -205,6 +221,7 @@ class SessionController extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setString(_kToken, tokenController.text);
     await p.setString(_kModel, model);
+    await p.setString(_kTranscription, transcriptionModel);
     await p.setString(_kVoice, voice);
     await p.setString(_kContext, contextController.text);
     await p.setInt(_kBitrate, maxBitrate);
@@ -258,6 +275,7 @@ class SessionController extends ChangeNotifier {
         token: tokenController.text,
         voice: voice,
         model: model,
+        transcriptionModel: transcriptionModel,
         documentText: contextController.text.trim(),
         iceServers: buildIceServers(),
         maxAudioBitrateKbps: maxBitrate,
