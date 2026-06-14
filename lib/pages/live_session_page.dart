@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../session_controller.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
 
 class LiveSessionPage extends StatelessWidget {
-  const LiveSessionPage({super.key, required this.c});
+  const LiveSessionPage({super.key, required this.c, this.onNavigate});
   final SessionController c;
+  final ValueChanged<int>? onNavigate;
 
   int get _inputTokens =>
       c.sessionTotals.audioInputTokens +
@@ -44,7 +46,10 @@ class LiveSessionPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        _transcript(context),
+        _LiveTranscript(
+          c: c,
+          onViewLogs: onNavigate == null ? null : () => onNavigate!(1),
+        ),
         const SizedBox(height: 20),
         _footer(live),
       ],
@@ -381,103 +386,6 @@ class LiveSessionPage extends StatelessWidget {
     );
   }
 
-  Widget _transcript(BuildContext context) {
-    final entries = c.transcript.reversed.take(6).toList().reversed.toList();
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text(
-                'REAL-TIME TRANSCRIPT',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppColors.textDim,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                'View Full Logs',
-                style: TextStyle(
-                  color: AppColors.cyan,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                'Transcript will appear here once the model responds.',
-                style: TextStyle(color: AppColors.textFaint),
-              ),
-            )
-          else
-            for (final e in entries) ...[
-              _transcriptLine(
-                e.time,
-                e.isUser ? 'User' : 'Assistant',
-                e.text,
-                e.isUser,
-              ),
-              const SizedBox(height: 14),
-            ],
-        ],
-      ),
-    );
-  }
-
-  Widget _transcriptLine(DateTime time, String who, String text, bool isUser) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 64,
-          child: Text(
-            _hms(time),
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-              color: isUser ? AppColors.textDim : AppColors.violet,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              style: const TextStyle(fontSize: 14.5, height: 1.5),
-              children: [
-                TextSpan(
-                  text: '$who: ',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: '"$text"',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _hms(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
-
   Widget _footer(bool live) {
     final t = c.telemetry;
     return Row(
@@ -504,4 +412,164 @@ class LiveSessionPage extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Fixed-height, auto-scrolling transcript so the card never grows the page.
+class _LiveTranscript extends StatefulWidget {
+  const _LiveTranscript({required this.c, this.onViewLogs});
+  final SessionController c;
+  final VoidCallback? onViewLogs;
+
+  @override
+  State<_LiveTranscript> createState() => _LiveTranscriptState();
+}
+
+class _LiveTranscriptState extends State<_LiveTranscript> {
+  final _scroll = ScrollController();
+  int _lastCount = -1;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = widget.c.transcript;
+
+    // Auto-scroll to the newest line only when a line is added, and only if the
+    // user is already near the bottom (so manual scroll-up isn't yanked back).
+    if (entries.length != _lastCount) {
+      final wasAtBottom =
+          !_scroll.hasClients ||
+          _scroll.position.pixels >= _scroll.position.maxScrollExtent - 48;
+      _lastCount = entries.length;
+      if (wasAtBottom) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scroll.hasClients) {
+            _scroll.jumpTo(_scroll.position.maxScrollExtent);
+          }
+        });
+      }
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'REAL-TIME TRANSCRIPT',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AppColors.textDim,
+                ),
+              ),
+              const Spacer(),
+              if (widget.onViewLogs != null)
+                InkWell(
+                  onTap: widget.onViewLogs,
+                  borderRadius: BorderRadius.circular(6),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'View Full Logs',
+                          style: TextStyle(
+                            color: AppColors.cyan,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 14,
+                          color: AppColors.cyan,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 196,
+            child: entries.isEmpty
+                ? const Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      'Transcript will appear here once the model responds.',
+                      style: TextStyle(color: AppColors.textFaint),
+                    ),
+                  )
+                : Scrollbar(
+                    controller: _scroll,
+                    thumbVisibility: true,
+                    child: ListView.separated(
+                      controller: _scroll,
+                      padding: const EdgeInsets.only(right: 14),
+                      itemCount: entries.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 14),
+                      itemBuilder: (_, i) => _line(entries[i]),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(TranscriptEntry e) {
+    final isUser = e.isUser;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 64,
+          child: Text(
+            _hms(e.time),
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12,
+              color: isUser ? AppColors.textDim : AppColors.violet,
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: const TextStyle(fontSize: 14.5, height: 1.5),
+              children: [
+                TextSpan(
+                  text: isUser ? 'User: ' : 'Assistant: ',
+                  style: TextStyle(
+                    color: isUser ? AppColors.textDim : AppColors.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                TextSpan(
+                  text: '"${e.text}"',
+                  style: TextStyle(
+                    color: isUser ? AppColors.textDim : AppColors.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _hms(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
 }

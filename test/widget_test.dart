@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:talk/main.dart';
+import 'package:talk/models.dart';
 import 'package:talk/pricing.dart';
 import 'package:talk/session_controller.dart';
 
@@ -50,6 +51,42 @@ void main() {
     expect(find.text('CONNECTION'), findsOneWidget);
     // The required API token field must be present on this page.
     expect(find.text('OPENAI API TOKEN'), findsOneWidget);
+
+    controller.dispose();
+  });
+
+  testWidgets('Long transcript stays bounded and View Full Logs navigates', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    // A long conversation must not grow the page; the card scrolls internally.
+    controller.transcript.addAll(
+      List.generate(
+        40,
+        (i) => TranscriptEntry(
+          role: i.isEven ? 'user' : 'assistant',
+          text: 'Message $i — some reasonably long line that may wrap around.',
+          time: DateTime(2026, 6, 14, 7, i % 60),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(TalkApp(controller: controller));
+    await tester.pump();
+
+    // No overflow despite 40 lines, and the jump-to-logs affordance is present.
+    expect(tester.takeException(), isNull);
+    expect(find.text('View Full Logs'), findsOneWidget);
+
+    await tester.tap(find.text('View Full Logs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Live Conversation Transcript'), findsOneWidget);
 
     controller.dispose();
   });

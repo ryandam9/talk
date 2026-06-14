@@ -104,7 +104,7 @@ class _AppShellState extends State<AppShell> {
         return ConfigurationPage(c: c);
       case 0:
       default:
-        return LiveSessionPage(c: c);
+        return LiveSessionPage(c: c, onNavigate: _select);
     }
   }
 }
