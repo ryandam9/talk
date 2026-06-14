@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'fonts.dart';
+
 /// Centralised design tokens for the OpenAI WebRTC Manager dashboard.
 class AppColors {
   // Backgrounds.
@@ -39,23 +41,22 @@ class AppColors {
   );
 }
 
-ThemeData buildAppTheme() {
+ThemeData buildAppTheme(String fontName) {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.cyan,
     brightness: Brightness.dark,
   ).copyWith(surface: AppColors.surface, primary: AppColors.cyan);
 
-  const fontFamily = 'Roboto';
+  final base = Typography.material2021(
+    platform: TargetPlatform.linux,
+  ).white.apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
-    fontFamily: fontFamily,
-    textTheme: Typography.material2021(
-      platform: TargetPlatform.linux,
-    ).white.apply(bodyColor: AppColors.text, displayColor: AppColors.text),
+    textTheme: AppFonts.textTheme(fontName, base),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,

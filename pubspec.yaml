@@ -39,6 +39,9 @@ dependencies:
   flutter_webrtc: ^1.5.0
   # HTTP multipart request for the OpenAI realtime SDP handshake.
   http: ^1.2.0
+  # Runtime-pulled fonts. Adding a new font = add its family name to the
+  # registry in lib/fonts.dart; google_fonts fetches and caches it.
+  google_fonts: ^6.2.1
   # Persists configuration (API key, model, voice, RTC settings).
   shared_preferences: ^2.2.0
   # SQLite storage for session history. sqflite drives Android; the
@@ -71,6 +74,15 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Bundled font for "Google Sans" (not available on the Google Fonts API).
+  # Placeholder files live in assets/fonts/ — see assets/fonts/README.md.
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSans-Regular.ttf
+        - asset: assets/fonts/GoogleSans-Medium.ttf
+          weight: 500
 
   # To add assets to your application, add an assets section, like this:
   # assets:

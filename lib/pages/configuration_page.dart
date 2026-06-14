@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../fonts.dart';
 import '../session_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -77,6 +78,22 @@ class ConfigurationPage extends StatelessWidget {
                   onChanged: (v) => c.update(() => c.model = v),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _Dropdown(
+                  label: 'Interface Font',
+                  value: c.font.value,
+                  items: AppFonts.available,
+                  display: (s) => s,
+                  onChanged: c.setFont,
+                ),
+              ),
+              const SizedBox(width: 20),
+              const Expanded(child: SizedBox()),
             ],
           ),
           const SizedBox(height: 20),
