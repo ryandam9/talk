@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../fonts.dart';
 import '../models.dart';
 import '../session_controller.dart';
 import '../theme.dart';
@@ -546,17 +547,18 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
           width: 64,
           child: Text(
             _hms(e.time),
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-              color: isUser ? AppColors.textDim : AppColors.violet,
+            style: AppFonts.mono(
+              TextStyle(
+                fontSize: 12,
+                color: isUser ? AppColors.textDim : AppColors.violet,
+              ),
             ),
           ),
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               style: const TextStyle(fontSize: 14.5, height: 1.5),
               children: [
                 TextSpan(

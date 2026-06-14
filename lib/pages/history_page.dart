@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../fonts.dart';
 import '../models.dart';
 import '../session_controller.dart';
 import '../theme.dart';
@@ -181,7 +182,7 @@ class HistoryPage extends StatelessWidget {
           flex: 14,
           child: Text(
             _dur(r.duration),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13.5),
+            style: AppFonts.mono(const TextStyle(fontSize: 13.5)),
           ),
         ),
         Expanded(flex: 26, child: _tokenBreakdown(r)),
@@ -401,13 +402,26 @@ class HistoryPage extends StatelessWidget {
 
 /// Read-only details for a recorded session: metadata, token/cost breakdown,
 /// and the saved conversation transcript.
-class _SessionDetailsDialog extends StatelessWidget {
+class _SessionDetailsDialog extends StatefulWidget {
   const _SessionDetailsDialog({required this.record});
   final SessionRecord record;
 
   @override
+  State<_SessionDetailsDialog> createState() => _SessionDetailsDialogState();
+}
+
+class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final r = record;
+    final r = widget.record;
     final (statusColor, statusLabel) = switch (r.status) {
       SessionStatus.completed => (AppColors.green, 'COMPLETED'),
       SessionStatus.failed => (AppColors.red, 'FAILED'),
@@ -474,8 +488,10 @@ class _SessionDetailsDialog extends StatelessWidget {
                         style: TextStyle(color: AppColors.textFaint),
                       )
                     : Scrollbar(
+                        controller: _scroll,
                         thumbVisibility: true,
                         child: ListView.separated(
+                          controller: _scroll,
                           shrinkWrap: true,
                           padding: const EdgeInsets.only(right: 12),
                           itemCount: r.transcript.length,
@@ -571,17 +587,18 @@ class _SessionDetailsDialog extends StatelessWidget {
           width: 58,
           child: Text(
             '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-              color: isUser ? AppColors.textDim : AppColors.violet,
+            style: AppFonts.mono(
+              TextStyle(
+                fontSize: 12,
+                color: isUser ? AppColors.textDim : AppColors.violet,
+              ),
             ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               style: const TextStyle(fontSize: 14, height: 1.45),
               children: [
                 TextSpan(

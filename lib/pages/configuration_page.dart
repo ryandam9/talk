@@ -304,10 +304,8 @@ class _TokenFieldState extends State<_TokenField> {
       controller: widget.controller,
       obscureText: _obscure,
       cursorColor: AppColors.cyan,
-      style: const TextStyle(
-        color: AppColors.text,
-        fontSize: 14,
-        fontFamily: 'monospace',
+      style: AppFonts.mono(
+        const TextStyle(color: AppColors.text, fontSize: 14),
       ),
       decoration: InputDecoration(
         filled: true,

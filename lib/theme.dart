@@ -91,9 +91,7 @@ class AppText {
     letterSpacing: 1.1,
     color: AppColors.textDim,
   );
-  static const mono = TextStyle(
-    fontFamily: 'monospace',
-    fontSize: 13,
-    color: AppColors.text,
+  static final TextStyle mono = AppFonts.mono(
+    const TextStyle(fontSize: 13, color: AppColors.text),
   );
 }
