@@ -601,3 +601,111 @@ class InfoChip extends StatelessWidget {
     );
   }
 }
+
+/// Smoothly tweens to [value] whenever it changes so metrics count up/down
+/// instead of snapping — a little life on the dashboard numbers.
+class AnimatedCount extends StatelessWidget {
+  const AnimatedCount({
+    super.key,
+    required this.value,
+    required this.builder,
+    this.duration = const Duration(milliseconds: 600),
+  });
+
+  final int value;
+  final Widget Function(int value) builder;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: value.toDouble()),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => builder(v.round()),
+    );
+  }
+}
+
+/// A small status dot that gently pulses (scale + soft glow) while [active],
+/// and sits still otherwise. Stays within its [size] box; the glow only
+/// paints outward.
+class PulseDot extends StatefulWidget {
+  const PulseDot({
+    super.key,
+    required this.color,
+    this.size = 7,
+    this.active = true,
+  });
+
+  final Color color;
+  final double size;
+  final bool active;
+
+  @override
+  State<PulseDot> createState() => _PulseDotState();
+}
+
+class _PulseDotState extends State<PulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+    );
+    if (widget.active) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(PulseDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!widget.active && _c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _dot(double glow) => Container(
+    width: widget.size,
+    height: widget.size,
+    decoration: BoxDecoration(
+      color: widget.color,
+      shape: BoxShape.circle,
+      boxShadow: glow <= 0
+          ? null
+          : [
+              BoxShadow(
+                color: widget.color.withValues(alpha: glow),
+                blurRadius: widget.size,
+                spreadRadius: widget.size * 0.25,
+              ),
+            ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return _dot(0);
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) {
+        final pulse = 0.5 + 0.5 * math.sin(_c.value * 2 * math.pi);
+        return Transform.scale(
+          scale: 0.9 + 0.2 * pulse,
+          child: _dot(0.2 + 0.4 * pulse),
+        );
+      },
+    );
+  }
+}
