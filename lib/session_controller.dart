@@ -37,6 +37,9 @@ class SessionController extends ChangeNotifier {
   final searchController = TextEditingController();
   String searchQuery = '';
 
+  // Typed-message composer at the bottom of the Logs page.
+  final composerController = TextEditingController();
+
   void setSearch(String value) {
     searchQuery = value;
     notifyListeners();
@@ -433,6 +436,19 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sends the composer's text to the model and echoes it into the transcript.
+  /// No-op unless a live session's data channel is open.
+  void sendTypedMessage() {
+    final s = _session;
+    if (s == null) return;
+    final text = composerController.text.trim();
+    if (text.isEmpty) return;
+    if (s.sendText(text)) {
+      composerController.clear();
+      _onTranscript('user', text);
+    }
+  }
+
   // ---- callbacks ----
   void _onAudioLevel(double level) {
     final active = level > 0.012;
@@ -534,6 +550,7 @@ class SessionController extends ChangeNotifier {
     turnUserController.dispose();
     turnCredController.dispose();
     searchController.dispose();
+    composerController.dispose();
     font.dispose();
     super.dispose();
   }

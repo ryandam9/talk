@@ -28,7 +28,10 @@ Faithful to the original web app:
 `lib/realtime_session.dart` reproduces the original connection flow with
 [`flutter_webrtc`](https://pub.dev/packages/flutter_webrtc):
 
-1. Capture the microphone via `getUserMedia({audio: true})`.
+1. Capture the microphone via `getUserMedia`, explicitly enabling echo
+   cancellation, noise suppression and auto gain control. (A browser turns
+   these on for a bare `audio: true`; the native targets must request them or
+   the model hears its own speaker output and replies to itself.)
 2. Create an `RTCPeerConnection`, add the mic track, and open an
    `oai-events` data channel.
 3. `createOffer` → `setLocalDescription`.

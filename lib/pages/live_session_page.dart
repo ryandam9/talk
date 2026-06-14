@@ -416,7 +416,7 @@ class LiveSessionPage extends StatelessWidget {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: InfoChip(label: 'Max Bitrate', value: '${c.maxBitrate} kbps'),
+          child: InfoChip(label: 'Mic Bitrate', value: '${c.maxBitrate} kbps'),
         ),
       ],
     );

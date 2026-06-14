@@ -103,6 +103,7 @@ class RealtimeSession {
   MediaStream? _remoteStream;
   Timer? _statsTimer;
   bool _micMuted = false;
+  bool _channelOpen = false;
 
   bool get isActive => _pc != null;
   bool get micMuted => _micMuted;
@@ -136,9 +137,36 @@ class RealtimeSession {
       }
     };
 
-    // Capture the microphone.
+    // Capture the microphone with acoustic echo cancellation, noise
+    // suppression and auto gain control explicitly enabled.
+    //
+    // The original web tool passes `audio: true`, but in a *browser* that bare
+    // boolean already resolves to echoCancellation/noiseSuppression/
+    // autoGainControl = true (the W3C getUserMedia default), which is why it
+    // never hears itself. On the native flutter_webrtc targets (Android / Linux
+    // desktop) the boolean does NOT reliably engage the audio processing
+    // module: the model's own reply, played out of the speaker, leaks back into
+    // the microphone, the server-side VAD treats that echo as a fresh user
+    // turn, and the model answers itself — surfacing as "random gibberish"
+    // while the user is silent. Requesting the constraints as an explicit map
+    // turns the processing on across platforms. We pass both the flat W3C keys
+    // (read by the desktop audio-options mapping) and the legacy `goog*` keys
+    // in the optional list (the shape Android's MediaConstraints parser reads);
+    // they are optional so an unrecognised key can never fail the capture.
     _localStream = await navigator.mediaDevices.getUserMedia(<String, dynamic>{
-      'audio': true,
+      'audio': <String, dynamic>{
+        'echoCancellation': true,
+        'noiseSuppression': true,
+        'autoGainControl': true,
+        'optional': <dynamic>[
+          <String, dynamic>{'echoCancellation': true},
+          <String, dynamic>{'googEchoCancellation': true},
+          <String, dynamic>{'googEchoCancellation2': true},
+          <String, dynamic>{'googNoiseSuppression': true},
+          <String, dynamic>{'googAutoGainControl': true},
+          <String, dynamic>{'googHighpassFilter': true},
+        ],
+      },
       'video': false,
     });
     for (final track in _localStream!.getTracks()) {
@@ -150,6 +178,7 @@ class RealtimeSession {
     _dataChannel = dc;
 
     dc.onDataChannelState = (RTCDataChannelState state) {
+      _channelOpen = state == RTCDataChannelState.RTCDataChannelOpen;
       if (state == RTCDataChannelState.RTCDataChannelOpen &&
           documentText.isNotEmpty) {
         dc.send(
@@ -395,6 +424,41 @@ class RealtimeSession {
     });
   }
 
+  /// Sends a typed user message over the data channel and asks the model to
+  /// respond. Returns false if the channel isn't open yet (so the caller can
+  /// avoid echoing an unsent line into the transcript).
+  bool sendText(String text) {
+    final dc = _dataChannel;
+    final trimmed = text.trim();
+    if (dc == null || !_channelOpen || trimmed.isEmpty) return false;
+    try {
+      dc.send(
+        RTCDataChannelMessage(
+          jsonEncode(<String, dynamic>{
+            'type': 'conversation.item.create',
+            'item': <String, dynamic>{
+              'type': 'message',
+              'role': 'user',
+              'content': <dynamic>[
+                <String, dynamic>{'type': 'input_text', 'text': trimmed},
+              ],
+            },
+          }),
+        ),
+      );
+      // The document injection only adds context; a typed message is a turn the
+      // user expects a reply to, so explicitly request one.
+      dc.send(
+        RTCDataChannelMessage(
+          jsonEncode(<String, dynamic>{'type': 'response.create'}),
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Toggles the microphone mute state and returns the new state.
   bool toggleMute() {
     _micMuted = !_micMuted;
@@ -416,6 +480,7 @@ class RealtimeSession {
       await _dataChannel?.close();
     } catch (_) {}
     _dataChannel = null;
+    _channelOpen = false;
 
     final stream = _localStream;
     if (stream != null) {
