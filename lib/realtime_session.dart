@@ -136,9 +136,36 @@ class RealtimeSession {
       }
     };
 
-    // Capture the microphone.
+    // Capture the microphone with acoustic echo cancellation, noise
+    // suppression and auto gain control explicitly enabled.
+    //
+    // The original web tool passes `audio: true`, but in a *browser* that bare
+    // boolean already resolves to echoCancellation/noiseSuppression/
+    // autoGainControl = true (the W3C getUserMedia default), which is why it
+    // never hears itself. On the native flutter_webrtc targets (Android / Linux
+    // desktop) the boolean does NOT reliably engage the audio processing
+    // module: the model's own reply, played out of the speaker, leaks back into
+    // the microphone, the server-side VAD treats that echo as a fresh user
+    // turn, and the model answers itself — surfacing as "random gibberish"
+    // while the user is silent. Requesting the constraints as an explicit map
+    // turns the processing on across platforms. We pass both the flat W3C keys
+    // (read by the desktop audio-options mapping) and the legacy `goog*` keys
+    // in the optional list (the shape Android's MediaConstraints parser reads);
+    // they are optional so an unrecognised key can never fail the capture.
     _localStream = await navigator.mediaDevices.getUserMedia(<String, dynamic>{
-      'audio': true,
+      'audio': <String, dynamic>{
+        'echoCancellation': true,
+        'noiseSuppression': true,
+        'autoGainControl': true,
+        'optional': <dynamic>[
+          <String, dynamic>{'echoCancellation': true},
+          <String, dynamic>{'googEchoCancellation': true},
+          <String, dynamic>{'googEchoCancellation2': true},
+          <String, dynamic>{'googNoiseSuppression': true},
+          <String, dynamic>{'googAutoGainControl': true},
+          <String, dynamic>{'googHighpassFilter': true},
+        ],
+      },
       'video': false,
     });
     for (final track in _localStream!.getTracks()) {
