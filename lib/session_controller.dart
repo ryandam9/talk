@@ -246,6 +246,10 @@ class SessionController extends ChangeNotifier {
       currentCosts = const Costs();
       sessionTotals = const TokenStats();
       sessionCosts = const Costs();
+      // Fresh conversation per session (the previous one is saved to history).
+      transcript.clear();
+      events.clear();
+      lastTranscript = '';
       statusKind = StatusKind.success;
       statusText = 'Connected — start talking.';
       speakerState = 'Listening…';
@@ -283,6 +287,7 @@ class SessionController extends ChangeNotifier {
         status: failed ? SessionStatus.failed : SessionStatus.completed,
         model: model,
         voice: voice,
+        transcript: List.of(transcript),
       );
       history.insert(0, record);
       await _store.insert(record);

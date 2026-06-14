@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:path/path.dart' as p;
@@ -43,7 +44,7 @@ class HistoryStore {
       _db = await dbFactory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 1,
+          version: 2,
           onCreate: (db, version) async {
             await db.execute('''
               CREATE TABLE $_table(
@@ -60,11 +61,20 @@ class HistoryStore {
                 text_out INTEGER NOT NULL,
                 input_cost REAL NOT NULL,
                 output_cost REAL NOT NULL,
-                total_cost REAL NOT NULL
+                total_cost REAL NOT NULL,
+                transcript TEXT NOT NULL DEFAULT '[]'
               )''');
             await db.execute(
               'CREATE INDEX idx_started_at ON $_table(started_at DESC)',
             );
+          },
+          onUpgrade: (db, oldVersion, newVersion) async {
+            if (oldVersion < 2) {
+              await db.execute(
+                "ALTER TABLE $_table ADD COLUMN transcript TEXT NOT NULL "
+                "DEFAULT '[]'",
+              );
+            }
           },
         ),
       );
@@ -129,6 +139,7 @@ class HistoryStore {
     'input_cost': r.costs.inputCost,
     'output_cost': r.costs.outputCost,
     'total_cost': r.costs.totalCost,
+    'transcript': jsonEncode(r.transcript.map((e) => e.toJson()).toList()),
   };
 
   SessionRecord _fromRow(Map<String, Object?> m) {
@@ -156,6 +167,19 @@ class HistoryStore {
         outputCost: d('output_cost'),
         totalCost: d('total_cost'),
       ),
+      transcript: _decodeTranscript(m['transcript']),
     );
+  }
+
+  List<TranscriptEntry> _decodeTranscript(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .map((e) => TranscriptEntry.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 }

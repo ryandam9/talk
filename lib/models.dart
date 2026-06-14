@@ -39,6 +39,18 @@ class TranscriptEntry {
   final DateTime time;
 
   bool get isUser => role == 'user';
+
+  Map<String, dynamic> toJson() => {
+    'role': role,
+    'text': text,
+    'time': time.toIso8601String(),
+  };
+
+  static TranscriptEntry fromJson(Map<String, dynamic> j) => TranscriptEntry(
+    role: j['role'] as String? ?? 'assistant',
+    text: j['text'] as String? ?? '',
+    time: DateTime.tryParse(j['time'] as String? ?? ''),
+  );
 }
 
 /// A raw realtime event captured from the data channel.
@@ -61,6 +73,7 @@ class SessionRecord {
     required this.status,
     required this.model,
     required this.voice,
+    this.transcript = const [],
   });
 
   final DateTime startedAt;
@@ -70,6 +83,7 @@ class SessionRecord {
   final SessionStatus status;
   final String model;
   final String voice;
+  final List<TranscriptEntry> transcript;
 
   Map<String, dynamic> toJson() => {
     'startedAt': startedAt.toIso8601String(),
@@ -85,6 +99,7 @@ class SessionRecord {
     'inputCost': costs.inputCost,
     'outputCost': costs.outputCost,
     'totalCost': costs.totalCost,
+    'transcript': transcript.map((e) => e.toJson()).toList(),
   };
 
   static SessionRecord fromJson(Map<String, dynamic> j) {
@@ -112,6 +127,11 @@ class SessionRecord {
         outputCost: d('outputCost'),
         totalCost: d('totalCost'),
       ),
+      transcript:
+          (j['transcript'] as List?)
+              ?.map((e) => TranscriptEntry.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
   }
 }
