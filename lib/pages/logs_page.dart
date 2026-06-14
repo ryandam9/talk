@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
 import '../session_controller.dart';
@@ -26,7 +30,7 @@ class LogsPage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(40, 28, 40, 16),
             children: [
-              _header(),
+              _header(context),
               const SizedBox(height: 28),
               if (searching) ...[
                 _searchBar(entries.length),
@@ -171,7 +175,7 @@ class LogsPage extends StatelessWidget {
     );
   }
 
-  Widget _header() {
+  Widget _header(BuildContext context) {
     final dur = c.elapsed;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,9 +230,60 @@ class LogsPage extends StatelessWidget {
         GhostButton(
           label: 'Export Log',
           icon: Icons.download_rounded,
-          onTap: () {},
+          onTap: () => _exportLog(context),
         ),
       ],
+    );
+  }
+
+  /// Writes the current transcript to a text file in the user's Downloads
+  /// folder (or the app documents directory on platforms without one) and
+  /// reports the path. Replaces the button's former no-op handler.
+  Future<void> _exportLog(BuildContext context) async {
+    final entries = c.transcript;
+    if (entries.isEmpty) {
+      _snack(context, 'Nothing to export yet.');
+      return;
+    }
+    final buf = StringBuffer()
+      ..writeln('Talk — conversation transcript')
+      ..writeln('Exported: ${DateTime.now().toIso8601String()}')
+      ..writeln('Model: ${c.model}   Voice: ${c.voice}')
+      ..writeln('');
+    for (final e in entries) {
+      buf.writeln(
+        '[${fmtClock(e.time)}] ${e.isUser ? 'User' : 'Assistant'}: ${e.text}',
+      );
+    }
+    try {
+      // getDownloadsDirectory is desktop-oriented and may return null or throw
+      // on mobile, so fall back to the always-available app documents dir.
+      Directory? dir;
+      try {
+        dir = await getDownloadsDirectory();
+      } catch (_) {
+        dir = null;
+      }
+      dir ??= await getApplicationDocumentsDirectory();
+      final stamp = DateTime.now().toIso8601String().replaceAll(
+        RegExp(r'[:.]'),
+        '-',
+      );
+      final file = File(p.join(dir.path, 'talk-transcript-$stamp.txt'));
+      await file.writeAsString(buf.toString());
+      if (context.mounted) _snack(context, 'Transcript saved to ${file.path}');
+    } catch (err) {
+      if (context.mounted) _snack(context, 'Export failed: $err');
+    }
+  }
+
+  void _snack(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.surfaceAlt,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -527,15 +582,21 @@ class LogsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            const Expanded(
+            Expanded(
               child: TextField(
-                style: TextStyle(fontSize: 14, color: AppColors.text),
+                controller: c.composerController,
+                enabled: c.isLive,
+                onSubmitted: (_) => c.sendTypedMessage(),
+                textInputAction: TextInputAction.send,
+                style: const TextStyle(fontSize: 14, color: AppColors.text),
                 cursorColor: AppColors.cyan,
                 decoration: InputDecoration(
                   isCollapsed: true,
                   border: InputBorder.none,
-                  hintText: 'Type a message or just keep speaking…',
-                  hintStyle: TextStyle(
+                  hintText: c.isLive
+                      ? 'Type a message or just keep speaking…'
+                      : 'Start a session to send a message…',
+                  hintStyle: const TextStyle(
                     color: AppColors.textFaint,
                     fontSize: 14,
                   ),
@@ -549,17 +610,23 @@ class LogsPage extends StatelessWidget {
               color: AppColors.textDim,
             ),
             const SizedBox(width: 14),
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                gradient: AppColors.accentGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.send_rounded,
-                size: 18,
-                color: Color(0xFF06222A),
+            GestureDetector(
+              onTap: c.isLive ? c.sendTypedMessage : null,
+              child: Opacity(
+                opacity: c.isLive ? 1 : 0.5,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.accentGradient,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.send_rounded,
+                    size: 18,
+                    color: Color(0xFF06222A),
+                  ),
+                ),
               ),
             ),
           ],

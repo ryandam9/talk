@@ -103,6 +103,7 @@ class RealtimeSession {
   MediaStream? _remoteStream;
   Timer? _statsTimer;
   bool _micMuted = false;
+  bool _channelOpen = false;
 
   bool get isActive => _pc != null;
   bool get micMuted => _micMuted;
@@ -177,6 +178,7 @@ class RealtimeSession {
     _dataChannel = dc;
 
     dc.onDataChannelState = (RTCDataChannelState state) {
+      _channelOpen = state == RTCDataChannelState.RTCDataChannelOpen;
       if (state == RTCDataChannelState.RTCDataChannelOpen &&
           documentText.isNotEmpty) {
         dc.send(
@@ -422,6 +424,41 @@ class RealtimeSession {
     });
   }
 
+  /// Sends a typed user message over the data channel and asks the model to
+  /// respond. Returns false if the channel isn't open yet (so the caller can
+  /// avoid echoing an unsent line into the transcript).
+  bool sendText(String text) {
+    final dc = _dataChannel;
+    final trimmed = text.trim();
+    if (dc == null || !_channelOpen || trimmed.isEmpty) return false;
+    try {
+      dc.send(
+        RTCDataChannelMessage(
+          jsonEncode(<String, dynamic>{
+            'type': 'conversation.item.create',
+            'item': <String, dynamic>{
+              'type': 'message',
+              'role': 'user',
+              'content': <dynamic>[
+                <String, dynamic>{'type': 'input_text', 'text': trimmed},
+              ],
+            },
+          }),
+        ),
+      );
+      // The document injection only adds context; a typed message is a turn the
+      // user expects a reply to, so explicitly request one.
+      dc.send(
+        RTCDataChannelMessage(
+          jsonEncode(<String, dynamic>{'type': 'response.create'}),
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Toggles the microphone mute state and returns the new state.
   bool toggleMute() {
     _micMuted = !_micMuted;
@@ -443,6 +480,7 @@ class RealtimeSession {
       await _dataChannel?.close();
     } catch (_) {}
     _dataChannel = null;
+    _channelOpen = false;
 
     final stream = _localStream;
     if (stream != null) {
