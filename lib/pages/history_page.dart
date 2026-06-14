@@ -595,8 +595,8 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               style: const TextStyle(fontSize: 14, height: 1.45),
               children: [
                 TextSpan(

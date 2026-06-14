@@ -555,8 +555,8 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               style: const TextStyle(fontSize: 14.5, height: 1.5),
               children: [
                 TextSpan(
