@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talk/main.dart';
 import 'package:talk/models.dart';
 import 'package:talk/pricing.dart';
+import 'package:talk/realtime_session.dart';
 import 'package:talk/session_controller.dart';
 
 void main() {
@@ -156,6 +157,50 @@ void main() {
     expect(find.text('TRANSCRIPT'), findsOneWidget);
 
     controller.dispose();
+  });
+
+  testWidgets('Shows a warning banner when starting without a token', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = SessionController();
+    controller.tokenController.text = '';
+
+    await tester.pumpWidget(TalkApp(controller: controller));
+    await tester.pump();
+
+    await tester.tap(find.text('Start New Session'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('API token required'), findsOneWidget);
+    expect(find.text('Open Configuration'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.pump();
+    expect(find.text('API token required'), findsNothing);
+
+    controller.dispose();
+  });
+
+  test('RealtimeHttpException.parse extracts the OpenAI error fields', () {
+    final e = RealtimeHttpException.parse(
+      401,
+      '{"error":{"message":"Incorrect API key provided","code":"invalid_api_key","type":"invalid_request_error"}}',
+    );
+    expect(e.statusCode, 401);
+    expect(e.code, 'invalid_api_key');
+    expect(e.message, 'Incorrect API key provided');
+
+    final quota = RealtimeHttpException.parse(
+      429,
+      '{"error":{"message":"You exceeded your current quota","type":"insufficient_quota"}}',
+    );
+    expect(quota.statusCode, 429);
+    expect(quota.code, 'insufficient_quota');
   });
 
   test('calculateCosts matches the original pricing for gpt-realtime-2', () {

@@ -63,6 +63,31 @@ class EventEntry {
 
 enum SessionStatus { completed, failed, archived }
 
+/// Classification of a connection/authentication failure, used to drive the
+/// warning banner in the UI.
+enum SessionErrorKind {
+  auth,
+  quota,
+  rateLimit,
+  network,
+  permission,
+  server,
+  unknown,
+}
+
+class SessionError {
+  const SessionError(this.kind, this.title, this.message);
+
+  final SessionErrorKind kind;
+  final String title;
+  final String message;
+
+  /// Auth and quota problems are fixed by editing settings, so the banner
+  /// offers a shortcut to the Configuration page.
+  bool get pointsToConfig =>
+      kind == SessionErrorKind.auth || kind == SessionErrorKind.quota;
+}
+
 /// A finished session, persisted to the History page.
 class SessionRecord {
   SessionRecord({

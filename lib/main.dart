@@ -8,6 +8,7 @@ import 'pages/live_session_page.dart';
 import 'pages/logs_page.dart';
 import 'session_controller.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,6 +78,17 @@ class _AppShellState extends State<AppShell> {
                     child: Column(
                       children: [
                         TopBar(controller: c, onNavigate: _select),
+                        if (c.lastError != null)
+                          ConnectionWarning(
+                            error: c.lastError!,
+                            onDismiss: c.clearError,
+                            onFix: c.lastError!.pointsToConfig
+                                ? () {
+                                    c.clearError();
+                                    _select(3);
+                                  }
+                                : null,
+                          ),
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),

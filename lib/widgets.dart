@@ -2,7 +2,112 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'models.dart';
 import 'theme.dart';
+
+/// Full-width warning banner shown when a session fails to connect or
+/// authenticate (invalid key, no credits, network, mic, …).
+class ConnectionWarning extends StatelessWidget {
+  const ConnectionWarning({
+    super.key,
+    required this.error,
+    required this.onDismiss,
+    this.onFix,
+  });
+
+  final SessionError error;
+  final VoidCallback onDismiss;
+  final VoidCallback? onFix;
+
+  IconData get _icon => switch (error.kind) {
+    SessionErrorKind.auth => Icons.key_off_rounded,
+    SessionErrorKind.quota => Icons.account_balance_wallet_outlined,
+    SessionErrorKind.rateLimit => Icons.hourglass_bottom_rounded,
+    SessionErrorKind.network => Icons.wifi_off_rounded,
+    SessionErrorKind.permission => Icons.mic_off_rounded,
+    SessionErrorKind.server => Icons.cloud_off_rounded,
+    SessionErrorKind.unknown => Icons.error_outline_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: BoxDecoration(
+        color: AppColors.red.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.red.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_icon, color: AppColors.red, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  error.title,
+                  style: const TextStyle(
+                    color: AppColors.red,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  error.message,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onFix != null) ...[
+            const SizedBox(width: 12),
+            _action('Open Configuration', onFix!),
+          ],
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            color: AppColors.textDim,
+            splashRadius: 18,
+            tooltip: 'Dismiss',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _action(String label, VoidCallback onTap) {
+    return Material(
+      color: AppColors.red.withValues(alpha: 0.15),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.red,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// A dashboard surface card.
 class AppCard extends StatelessWidget {
@@ -454,7 +559,7 @@ class InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),

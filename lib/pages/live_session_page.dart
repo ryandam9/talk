@@ -24,12 +24,12 @@ class LiveSessionPage extends StatelessWidget {
     // The main dashboard fills the viewport — no vertical scrolling. The
     // visualizer row and the transcript flex to share the available height.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(context, live),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,7 +49,7 @@ class LiveSessionPage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           // The transcript absorbs the remaining height so the page fills the
           // viewport without scrolling.
           Expanded(
@@ -58,7 +58,7 @@ class LiveSessionPage extends StatelessWidget {
               onViewLogs: onNavigate == null ? null : () => onNavigate!(1),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _footer(live),
         ],
       ),
@@ -263,21 +263,21 @@ class LiveSessionPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const CardTitle(icon: Icons.speed_rounded, title: 'Engine Telemetry'),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           _telemetryRow(
             'Round-trip Latency',
             live ? '${t.rttMs.round()}ms' : '—',
             AppColors.cyan,
             t.rttMs / 200,
           ),
-          const Divider(color: AppColors.border, height: 26),
+          const Divider(color: AppColors.border, height: 18),
           _telemetryRow(
             'Jitter Buffer',
             live ? '${t.jitterMs.round()}ms' : '—',
             AppColors.violet,
             t.jitterMs / 60,
           ),
-          const Divider(color: AppColors.border, height: 26),
+          const Divider(color: AppColors.border, height: 18),
           _telemetryRow(
             'Packet Loss',
             live ? '${t.packetLoss.toStringAsFixed(2)}%' : '—',
