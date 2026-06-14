@@ -39,6 +39,9 @@ dependencies:
   flutter_webrtc: ^1.5.0
   # HTTP multipart request for the OpenAI realtime SDP handshake.
   http: ^1.2.0
+  # Runtime-pulled fonts. Adding a new font = add its family name to the
+  # registry in lib/fonts.dart; google_fonts fetches and caches it.
+  google_fonts: ^6.2.1
   # Persists configuration (API key, model, voice, RTC settings).
   shared_preferences: ^2.2.0
   # SQLite storage for session history. sqflite drives Android; the

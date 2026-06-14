@@ -21,38 +21,47 @@ class LiveSessionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = c.isLive;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
-      children: [
-        _header(context, live),
-        const SizedBox(height: 24),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 5, child: _visualizer(live)),
-              const SizedBox(width: 20),
-              SizedBox(
-                width: 320,
-                child: Column(
-                  children: [
-                    _telemetry(live),
-                    const SizedBox(height: 20),
-                    _tokenUsage(),
-                  ],
+    // The main dashboard fills the viewport — no vertical scrolling. The
+    // visualizer row and the transcript flex to share the available height.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header(context, live),
+          const SizedBox(height: 20),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 5, child: _visualizer(live)),
+                const SizedBox(width: 20),
+                SizedBox(
+                  width: 320,
+                  child: Column(
+                    children: [
+                      _telemetry(live),
+                      const SizedBox(height: 20),
+                      _tokenUsage(),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        _LiveTranscript(
-          c: c,
-          onViewLogs: onNavigate == null ? null : () => onNavigate!(1),
-        ),
-        const SizedBox(height: 20),
-        _footer(live),
-      ],
+          const SizedBox(height: 16),
+          // The transcript absorbs the remaining height so the page fills the
+          // viewport without scrolling.
+          Expanded(
+            child: _LiveTranscript(
+              c: c,
+              onViewLogs: onNavigate == null ? null : () => onNavigate!(1),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _footer(live),
+        ],
+      ),
     );
   }
 
@@ -500,8 +509,7 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
             ],
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: 196,
+          Expanded(
             child: entries.isEmpty
                 ? const Align(
                     alignment: Alignment.topLeft,

@@ -123,12 +123,6 @@ class Sidebar extends StatelessWidget {
             onTap: () {},
             dense: true,
           ),
-          _SidebarTile(
-            item: const NavItem(Icons.logout_rounded, 'Sign Out', -1),
-            active: false,
-            onTap: () {},
-            dense: true,
-          ),
           const SizedBox(height: 10),
         ],
       ),

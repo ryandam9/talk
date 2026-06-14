@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fonts.dart';
 import 'history_store.dart';
 import 'models.dart';
 import 'pricing.dart';
@@ -39,6 +40,18 @@ class SessionController extends ChangeNotifier {
   void setSearch(String value) {
     searchQuery = value;
     notifyListeners();
+  }
+
+  // Interface font. A ValueNotifier so only the MaterialApp theme rebuilds
+  // when it changes, not the whole UI on every session tick.
+  final ValueNotifier<String> font = ValueNotifier(AppFonts.defaultFont);
+
+  void setFont(String name) {
+    font.value = AppFonts.normalize(name);
+    notifyListeners();
+    SharedPreferences.getInstance().then(
+      (p) => p.setString(_kFont, font.value),
+    );
   }
 
   static const voices = ['ash', 'ballad', 'coral', 'sage', 'verse'];
@@ -96,6 +109,7 @@ class SessionController extends ChangeNotifier {
   static const _kStun = 'rtc_stun';
   static const _kTurnUser = 'rtc_turn_user';
   static const _kTurnCred = 'rtc_turn_cred';
+  static const _kFont = 'ui_font';
   static const _kHistory = 'session_history';
 
   void _readConfig(SharedPreferences p) {
@@ -109,6 +123,7 @@ class SessionController extends ChangeNotifier {
     stunTurnController.text = p.getString(_kStun) ?? stunTurnController.text;
     turnUserController.text = p.getString(_kTurnUser) ?? '';
     turnCredController.text = p.getString(_kTurnCred) ?? '';
+    font.value = AppFonts.normalize(p.getString(_kFont));
   }
 
   /// Builds the optional extra ICE server list from the configured endpoint.
@@ -418,6 +433,7 @@ class SessionController extends ChangeNotifier {
     turnUserController.dispose();
     turnCredController.dispose();
     searchController.dispose();
+    font.dispose();
     super.dispose();
   }
 }

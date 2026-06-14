@@ -30,11 +30,16 @@ class TalkApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Talk',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: AppShell(controller: controller),
+    return ValueListenableBuilder<String>(
+      valueListenable: controller.font,
+      builder: (context, fontName, _) {
+        return MaterialApp(
+          title: 'Talk',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(fontName),
+          home: AppShell(controller: controller),
+        );
+      },
     );
   }
 }
