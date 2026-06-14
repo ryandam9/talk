@@ -19,7 +19,7 @@ void main() {
     await tester.pump();
 
     // Brand + primary navigation.
-    expect(find.text('OpenAI WebRTC Manager'), findsOneWidget);
+    expect(find.text('Talk'), findsOneWidget);
     expect(find.text('Start New Session'), findsOneWidget);
 
     // Sidebar nav items.
@@ -43,7 +43,8 @@ void main() {
     await tester.pumpWidget(TalkApp(controller: controller));
     await tester.pump();
 
-    await tester.tap(find.text('Settings'));
+    // Navigation is driven from the sidebar.
+    await tester.tap(find.text('Configuration'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

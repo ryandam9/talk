@@ -31,7 +31,7 @@ class TalkApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'OpenAI WebRTC Manager',
+      title: 'Talk',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: AppShell(controller: controller),
@@ -71,7 +71,7 @@ class _AppShellState extends State<AppShell> {
                   Expanded(
                     child: Column(
                       children: [
-                        TopBar(current: _page, onSelect: _select),
+                        const TopBar(),
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),
