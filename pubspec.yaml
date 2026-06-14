@@ -75,6 +75,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Bundled font for "Google Sans" (not available on the Google Fonts API).
+  # Placeholder files live in assets/fonts/ — see assets/fonts/README.md.
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSans-Regular.ttf
+        - asset: assets/fonts/GoogleSans-Medium.ttf
+          weight: 500
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

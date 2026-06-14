@@ -19,9 +19,16 @@ class AppFonts {
     'Google Sans',
   ];
 
+  /// Families bundled as app assets (declared in pubspec.yaml) rather than
+  /// fetched via the Google Fonts API.
+  static const Set<String> _bundled = {'Google Sans'};
+
   /// Resolves [name] to a [TextTheme] derived from [base], applying the chosen
   /// font where available.
   static TextTheme textTheme(String name, TextTheme base) {
+    if (_bundled.contains(name)) {
+      return base.apply(fontFamily: name);
+    }
     try {
       return GoogleFonts.getTextTheme(name, base);
     } catch (_) {
