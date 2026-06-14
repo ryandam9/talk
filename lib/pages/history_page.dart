@@ -401,13 +401,26 @@ class HistoryPage extends StatelessWidget {
 
 /// Read-only details for a recorded session: metadata, token/cost breakdown,
 /// and the saved conversation transcript.
-class _SessionDetailsDialog extends StatelessWidget {
+class _SessionDetailsDialog extends StatefulWidget {
   const _SessionDetailsDialog({required this.record});
   final SessionRecord record;
 
   @override
+  State<_SessionDetailsDialog> createState() => _SessionDetailsDialogState();
+}
+
+class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final r = record;
+    final r = widget.record;
     final (statusColor, statusLabel) = switch (r.status) {
       SessionStatus.completed => (AppColors.green, 'COMPLETED'),
       SessionStatus.failed => (AppColors.red, 'FAILED'),
@@ -474,8 +487,10 @@ class _SessionDetailsDialog extends StatelessWidget {
                         style: TextStyle(color: AppColors.textFaint),
                       )
                     : Scrollbar(
+                        controller: _scroll,
                         thumbVisibility: true,
                         child: ListView.separated(
+                          controller: _scroll,
                           shrinkWrap: true,
                           padding: const EdgeInsets.only(right: 12),
                           itemCount: r.transcript.length,
