@@ -132,14 +132,16 @@ class ConfigurationPage extends StatelessWidget {
               Container(
                 width: 9,
                 height: 9,
-                decoration: const BoxDecoration(
-                  color: AppColors.green,
+                decoration: BoxDecoration(
+                  color: c.isLive ? AppColors.green : AppColors.textFaint,
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                'Latency: ${c.isLive ? c.telemetry.rttMs.round() : 24}ms',
+                c.isLive
+                    ? 'Latency: ${c.telemetry.rttMs.round()}ms'
+                    : 'Latency: not connected',
                 style: const TextStyle(color: AppColors.textDim, fontSize: 13),
               ),
               const Spacer(),

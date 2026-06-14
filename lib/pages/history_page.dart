@@ -24,8 +24,7 @@ class HistoryPage extends StatelessWidget {
                 label: 'Total Sessions',
                 value: fmtInt(c.totalSessions),
                 valueColor: AppColors.cyan,
-                delta: '+12%',
-                sub: 'from last month',
+                sub: 'recorded on this device',
               ),
             ),
             const SizedBox(width: 20),
@@ -42,7 +41,7 @@ class HistoryPage extends StatelessWidget {
                 label: 'Tokens Consumed',
                 value: fmtCompact(c.totalTokens),
                 valueColor: AppColors.violet,
-                sub: 'Optimization: 94%',
+                sub: 'across all sessions',
               ),
             ),
           ],
@@ -274,57 +273,17 @@ class HistoryPage extends StatelessWidget {
   }
 
   Widget _pagination() {
-    return Row(
-      children: [
-        Text(
-          'Showing ${c.history.length} of ${fmtInt(math.max(c.history.length, 1284))} sessions',
-          style: const TextStyle(color: AppColors.textDim, fontSize: 13),
-        ),
-        const Spacer(),
-        _pageArrow(Icons.chevron_left_rounded),
-        const SizedBox(width: 6),
-        _pageNum('1', true),
-        _pageNum('2', false),
-        _pageNum('3', false),
-        const SizedBox(width: 6),
-        _pageArrow(Icons.chevron_right_rounded),
-      ],
+    final n = c.history.length;
+    return Text(
+      n == 0 ? 'No sessions' : 'Showing $n session${n == 1 ? '' : 's'}',
+      style: const TextStyle(color: AppColors.textDim, fontSize: 13),
     );
   }
 
-  Widget _pageArrow(IconData i) => Container(
-    width: 30,
-    height: 30,
-    decoration: BoxDecoration(
-      color: AppColors.surfaceAlt,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Icon(i, size: 18, color: AppColors.textDim),
-  );
-
-  Widget _pageNum(String n, bool active) => Container(
-    width: 30,
-    height: 30,
-    margin: const EdgeInsets.symmetric(horizontal: 3),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: active ? AppColors.surfaceAlt : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: active ? AppColors.border : Colors.transparent),
-    ),
-    child: Text(
-      n,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-        color: active ? AppColors.text : AppColors.textDim,
-      ),
-    ),
-  );
-
   Widget _throughput() {
-    final rnd = math.Random(7);
+    const days = 14;
+    final perDay = c.tokensPerDay(days: days);
+    final maxTokens = perDay.fold(0, math.max);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +295,7 @@ class HistoryPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Weekly Audio Throughput',
+                      'Token Throughput',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -344,7 +303,7 @@ class HistoryPage extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Global region distribution for past 7 days',
+                      'Tokens consumed per day over the past two weeks',
                       style: TextStyle(
                         color: AppColors.textDim,
                         fontSize: 12.5,
@@ -353,39 +312,43 @@ class HistoryPage extends StatelessWidget {
                   ],
                 ),
               ),
-              _legend('US-East', AppColors.cyan),
-              const SizedBox(width: 16),
-              _legend('EU-West', AppColors.violet),
+              _legend('Tokens / day', AppColors.cyan),
             ],
           ),
           const SizedBox(height: 22),
-          SizedBox(
-            height: 56,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(28, (i) {
-                final h = 14 + rnd.nextDouble() * 42;
-                final useViolet = rnd.nextDouble() > 0.7;
-                final c = useViolet
-                    ? AppColors.violet
-                    : AppColors.textDim.withValues(alpha: 0.35);
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Container(
-                      height: h,
-                      decoration: BoxDecoration(
-                        color: i % 6 == 3
-                            ? AppColors.cyan.withValues(alpha: 0.5)
-                            : c,
-                        borderRadius: BorderRadius.circular(5),
+          if (maxTokens == 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'No usage in the past two weeks.',
+                style: TextStyle(color: AppColors.textFaint, fontSize: 13),
+              ),
+            )
+          else
+            SizedBox(
+              height: 56,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: List.generate(days, (i) {
+                  final frac = perDay[i] / maxTokens;
+                  final h = 4 + frac * 52;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Container(
+                        height: h,
+                        decoration: BoxDecoration(
+                          color: perDay[i] == 0
+                              ? AppColors.textDim.withValues(alpha: 0.2)
+                              : AppColors.cyan.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
-          ),
         ],
       ),
     );

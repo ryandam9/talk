@@ -52,11 +52,11 @@ class LiveSessionPage extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, bool live) {
-    final badgeColor = c.simulated
+    final badgeColor = c.connecting
         ? AppColors.amber
         : (live ? AppColors.green : AppColors.textFaint);
-    final badgeText = c.simulated
-        ? 'SIMULATED'
+    final badgeText = c.connecting
+        ? 'CONNECTING'
         : (live ? 'CONNECTED' : 'OFFLINE');
     final title = live ? 'Live Session #${_idTail()}' : 'Live Session';
     return Row(
@@ -130,7 +130,7 @@ class LiveSessionPage extends StatelessWidget {
             label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
             icon: c.micMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
             active: !c.micMuted,
-            onTap: c.simulated ? () {} : c.toggleMute,
+            onTap: c.toggleMute,
           ),
           const SizedBox(width: 12),
           PrimaryButton(
@@ -184,7 +184,10 @@ class LiveSessionPage extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _visualMeta('SPEAKER', live ? '${_voiceCap()}\nRealtime' : '—'),
+              _visualMeta(
+                'SPEAKER',
+                live ? '${c.model}\n${_cap(c.voice)} voice' : '—',
+              ),
               Container(
                 width: 1,
                 height: 34,
@@ -218,10 +221,8 @@ class LiveSessionPage extends StatelessWidget {
     );
   }
 
-  String _voiceCap() {
-    final v = c.model.contains('realtime') ? 'GPT-4o' : c.model;
-    return v;
-  }
+  static String _cap(String s) =>
+      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 
   Widget _visualMeta(String label, String value) {
     return Column(
@@ -486,17 +487,14 @@ class LiveSessionPage extends StatelessWidget {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: InfoChip(
-            label: 'Codec',
-            value: live ? t.codecLabel : 'OPUS @ 48kHz',
-          ),
+          child: InfoChip(label: 'Codec', value: live ? t.codecLabel : '—'),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: InfoChip(
             label: 'Encryption',
-            value: t.srtpCipher,
-            valueColor: AppColors.green,
+            value: live ? t.srtpCipher : '—',
+            valueColor: live ? AppColors.green : AppColors.textDim,
           ),
         ),
         const SizedBox(width: 14),

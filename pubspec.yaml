@@ -39,8 +39,14 @@ dependencies:
   flutter_webrtc: ^1.5.0
   # HTTP multipart request for the OpenAI realtime SDP handshake.
   http: ^1.2.0
-  # Persists the API key and selected model (replaces localStorage).
+  # Persists configuration (API key, model, voice, RTC settings).
   shared_preferences: ^2.2.0
+  # SQLite storage for session history. sqflite drives Android; the
+  # common_ffi backend drives Linux/desktop.
+  sqflite: ^2.4.1
+  sqflite_common_ffi: ^2.3.4
+  path: ^1.9.0
+  path_provider: ^2.1.5
   # Runtime microphone permission on Android.
   permission_handler: '>=11.0.0 <13.0.0'
 
