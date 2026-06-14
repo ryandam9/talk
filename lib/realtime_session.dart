@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 
+import 'models.dart';
 import 'pricing.dart';
 
 /// Manages a single OpenAI Realtime WebRTC audio session.
@@ -23,6 +24,8 @@ class RealtimeSession {
     required this.onResponseDone,
     required this.onTranscript,
     required this.onAudioLevel,
+    this.onUserTranscript,
+    this.onTelemetry,
   });
 
   final String token;
@@ -42,6 +45,16 @@ class RealtimeSession {
 
   /// Called periodically (0..1) with the local microphone audio level.
   final void Function(double level) onAudioLevel;
+
+  /// Called when the user's spoken input is transcribed by the API.
+  final void Function(String transcript)? onUserTranscript;
+
+  /// Called periodically with live connection telemetry from getStats.
+  final void Function(Telemetry telemetry)? onTelemetry;
+
+  String _codec = 'OPUS';
+  int _clockRate = 48000;
+  String _srtpCipher = 'SRTP_AES_256';
 
   RTCPeerConnection? _pc;
   RTCDataChannel? _dataChannel;
@@ -125,6 +138,9 @@ class RealtimeSession {
         'type': 'realtime',
         'model': model,
         'audio': <String, dynamic>{
+          'input': <String, dynamic>{
+            'transcription': <String, dynamic>{'model': 'whisper-1'},
+          },
           'output': <String, dynamic>{'voice': voice},
         },
       });
@@ -147,6 +163,15 @@ class RealtimeSession {
     try {
       final decoded = jsonDecode(data);
       if (decoded is! Map<String, dynamic>) return;
+
+      // User speech transcription (when input audio transcription is enabled).
+      final type = decoded['type'];
+      if (type == 'conversation.item.input_audio_transcription.completed') {
+        final t = decoded['transcript'];
+        if (t is String && t.trim().isNotEmpty) {
+          onUserTranscript?.call(t.trim());
+        }
+      }
 
       if (decoded['type'] == 'response.done' && decoded['response'] != null) {
         final transcript = _extractLastTranscript(decoded);
@@ -223,16 +248,59 @@ class RealtimeSession {
       try {
         final reports = await pc.getStats();
         double level = 0;
+        double rttMs = 0;
+        double jitterMs = 0;
+        double packetLoss = 0;
+        num? num_(Object? v) => v is num ? v : num.tryParse('$v');
+
         for (final report in reports) {
           final values = report.values;
-          if ((report.type == 'media-source' ||
-                  report.type == 'outbound-rtp') &&
+          final type = report.type;
+
+          if ((type == 'media-source' || type == 'outbound-rtp') &&
               values['audioLevel'] is num) {
             final l = (values['audioLevel'] as num).toDouble();
             if (l > level) level = l;
           }
+
+          if (type == 'remote-inbound-rtp') {
+            final rtt = num_(values['roundTripTime']);
+            if (rtt != null && rtt > 0) rttMs = rtt.toDouble() * 1000;
+            final jit = num_(values['jitter']);
+            if (jit != null) jitterMs = jit.toDouble() * 1000;
+            final frac = num_(values['fractionLost']);
+            if (frac != null) packetLoss = frac.toDouble() * 100;
+          }
+          if (type == 'inbound-rtp' && values['jitter'] is num) {
+            jitterMs = (values['jitter'] as num).toDouble() * 1000;
+          }
+          if (type == 'candidate-pair' && rttMs == 0) {
+            final rtt = num_(values['currentRoundTripTime']);
+            if (rtt != null && rtt > 0) rttMs = rtt.toDouble() * 1000;
+          }
+          if (type == 'codec' && values['mimeType'] is String) {
+            final mime = values['mimeType'] as String;
+            _codec = mime.split('/').last;
+            final clock = num_(values['clockRate']);
+            if (clock != null) _clockRate = clock.toInt();
+          }
+          if (type == 'transport') {
+            final cipher = values['srtpCipher'] ?? values['dtlsCipher'];
+            if (cipher is String && cipher.isNotEmpty) _srtpCipher = cipher;
+          }
         }
+
         onAudioLevel(level);
+        onTelemetry?.call(
+          Telemetry(
+            rttMs: rttMs,
+            jitterMs: jitterMs,
+            packetLoss: packetLoss,
+            codec: _codec,
+            clockRate: _clockRate,
+            srtpCipher: _srtpCipher,
+          ),
+        );
       } catch (_) {
         // Ignore stats errors.
       }
