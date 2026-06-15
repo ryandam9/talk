@@ -172,31 +172,42 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// Section header with an icon chip + title (used inside cards).
+/// Section header with a tinted icon chip + title (used inside cards).
 class CardTitle extends StatelessWidget {
   const CardTitle({
     super.key,
     required this.icon,
     required this.title,
+    this.iconColor = AppColors.cyan,
     this.trailing,
   });
   final IconData icon;
   final String title;
+
+  /// Accent colour for the icon chip; lets each card carry its own hue.
+  final Color iconColor;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.textDim),
-        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 16, color: iconColor),
+        ),
+        const SizedBox(width: 11),
         Text(
           title.toUpperCase(),
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
-            color: AppColors.textDim,
+            color: AppColors.text,
           ),
         ),
         const Spacer(),
