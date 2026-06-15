@@ -239,7 +239,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_time(r.startedAt)} UTC · ${_dur(r.duration)}',
+                      '${_time(r.startedAt)} · ${_dur(r.duration)}',
                       style: const TextStyle(
                         color: AppColors.textDim,
                         fontSize: 12.5,
@@ -377,7 +377,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
               const SizedBox(height: 3),
               Text(
-                '${_time(r.startedAt)} UTC',
+                _time(r.startedAt),
                 style: const TextStyle(
                   color: AppColors.textDim,
                   fontSize: 12.5,

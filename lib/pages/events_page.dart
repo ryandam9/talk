@@ -7,7 +7,7 @@ import '../session_controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Live feed of the raw JSON events streamed over the OpenAI Realtime data
+/// Live feed of the raw JSON events streamed over the Talk Realtime data
 /// channel. Each event the SDK delivers ([SessionController.events]) is rendered
 /// as an expandable card, newest first, so the API response can be inspected as
 /// it arrives.
@@ -124,7 +124,7 @@ class _EventsPageState extends State<EventsPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Live JSON events streamed over the OpenAI Realtime data '
+                'Live JSON events streamed over the Talk Realtime data '
                 'channel, newest first.',
                 style: TextStyle(color: AppColors.textDim, fontSize: 13.5),
               ),

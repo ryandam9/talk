@@ -354,7 +354,7 @@ class LogsPage extends StatelessWidget {
             _avatar(),
             const SizedBox(width: 12),
             const Text(
-              'OPENAI ASSISTANT',
+              'TALK ASSISTANT',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
