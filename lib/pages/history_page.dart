@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../fonts.dart';
 import '../models.dart';
@@ -9,9 +12,19 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
 
-class HistoryPage extends StatelessWidget {
+class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key, required this.c});
   final SessionController c;
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  SessionController get c => widget.c;
+
+  /// Index into [c.history] of the session selected for CSV export.
+  int? _selected;
 
   @override
   Widget build(BuildContext context) {
@@ -90,15 +103,9 @@ class HistoryPage extends StatelessWidget {
                 ),
               ),
               GhostButton(
-                label: 'Filter',
-                icon: Icons.filter_list_rounded,
-                onTap: () {},
-              ),
-              const SizedBox(width: 12),
-              GhostButton(
                 label: 'Export CSV',
                 icon: Icons.download_rounded,
-                onTap: () {},
+                onTap: () => _exportCsv(context),
               ),
             ],
           ),
@@ -106,7 +113,7 @@ class HistoryPage extends StatelessWidget {
           _tableHeader(),
           const Divider(color: AppColors.border, height: 24),
           for (var i = 0; i < c.history.length; i++) ...[
-            _row(context, c.history[i]),
+            _row(context, i, c.history[i]),
             if (i < c.history.length - 1)
               const Divider(color: AppColors.borderSubtle, height: 28),
           ],
@@ -121,7 +128,13 @@ class HistoryPage extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 18),
-          _pagination(),
+          Row(
+            children: [
+              _pagination(),
+              const Spacer(),
+              const _ApproxCostNote(),
+            ],
+          ),
         ],
       ),
     );
@@ -131,22 +144,23 @@ class HistoryPage extends StatelessWidget {
     const style = AppText.label;
     return Row(
       children: const [
-        Expanded(flex: 22, child: Text('DATE & TIME', style: style)),
-        Expanded(flex: 14, child: Text('DURATION', style: style)),
+        SizedBox(width: 40),
+        Expanded(flex: 20, child: Text('DATE & TIME', style: style)),
+        Expanded(flex: 12, child: Text('DURATION', style: style)),
         Expanded(
-          flex: 26,
+          flex: 34,
           child: Text('TOKEN BREAKDOWN & COSTS', style: style),
         ),
-        Expanded(flex: 16, child: Text('STATUS', style: style)),
+        Expanded(flex: 14, child: Text('STATUS', style: style)),
         Expanded(
-          flex: 12,
+          flex: 10,
           child: Text('ACTIONS', style: style, textAlign: TextAlign.right),
         ),
       ],
     );
   }
 
-  Widget _row(BuildContext context, SessionRecord r) {
+  Widget _row(BuildContext context, int index, SessionRecord r) {
     final (statusColor, statusLabel) = switch (r.status) {
       SessionStatus.completed => (AppColors.green, 'COMPLETED'),
       SessionStatus.failed => (AppColors.red, 'FAILED'),
@@ -155,8 +169,22 @@ class HistoryPage extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(
+          width: 40,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Radio<int>(
+              value: index,
+              groupValue: _selected,
+              onChanged: (v) => setState(() => _selected = v),
+              activeColor: AppColors.cyan,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ),
         Expanded(
-          flex: 22,
+          flex: 20,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -179,22 +207,22 @@ class HistoryPage extends StatelessWidget {
           ),
         ),
         Expanded(
-          flex: 14,
+          flex: 12,
           child: Text(
             _dur(r.duration),
             style: AppFonts.mono(const TextStyle(fontSize: 13.5)),
           ),
         ),
-        Expanded(flex: 26, child: _tokenBreakdown(r)),
+        Expanded(flex: 34, child: _tokenBreakdown(r)),
         Expanded(
-          flex: 16,
+          flex: 14,
           child: Align(
             alignment: Alignment.centerLeft,
             child: StatusBadge(label: statusLabel, color: statusColor),
           ),
         ),
         Expanded(
-          flex: 12,
+          flex: 10,
           child: Align(
             alignment: Alignment.centerRight,
             child: IconButton(
@@ -224,7 +252,12 @@ class HistoryPage extends StatelessWidget {
           for (final (k, v, c) in rows)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text('$k: $v', style: TextStyle(fontSize: 12.5, color: c)),
+              child: Text(
+                '$k: $v',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: c),
+              ),
             ),
         ],
       );
@@ -234,18 +267,18 @@ class HistoryPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 90,
+          width: 122,
           child: col('INPUT', [
-            ('A', fmtCompact(r.stats.audioInputTokens), AppColors.cyan),
-            ('T', fmtCompact(r.stats.textInputTokens), AppColors.cyan),
-            ('C', fmtCompact(r.stats.cachedInputTokens), AppColors.textDim),
+            ('Audio', fmtCompact(r.stats.audioInputTokens), AppColors.cyan),
+            ('Text', fmtCompact(r.stats.textInputTokens), AppColors.cyan),
+            ('Cached', fmtCompact(r.stats.cachedInputTokens), AppColors.textDim),
           ]),
         ),
         SizedBox(
-          width: 80,
+          width: 108,
           child: col('OUTPUT', [
-            ('A', fmtCompact(r.stats.audioOutputTokens), AppColors.text),
-            ('T', fmtCompact(r.stats.textOutputTokens), AppColors.text),
+            ('Audio', fmtCompact(r.stats.audioOutputTokens), AppColors.text),
+            ('Text', fmtCompact(r.stats.textOutputTokens), AppColors.text),
           ]),
         ),
         const SizedBox(width: 8),
@@ -398,6 +431,83 @@ class HistoryPage extends StatelessWidget {
     String two(int x) => x.toString().padLeft(2, '0');
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
+
+  /// Writes the selected session to a CSV file in the Downloads folder (falling
+  /// back to the app documents directory) and reports the path.
+  Future<void> _exportCsv(BuildContext context) async {
+    final idx = _selected;
+    if (idx == null || idx < 0 || idx >= c.history.length) {
+      _toast(context, 'Select a session to export first.');
+      return;
+    }
+    final r = c.history[idx];
+    final csv = _buildCsv(r);
+    try {
+      Directory? dir;
+      try {
+        dir = await getDownloadsDirectory();
+      } catch (_) {
+        // Downloads dir isn't available on every platform (e.g. Android).
+      }
+      dir ??= await getApplicationDocumentsDirectory();
+      final stamp = r.startedAt
+          .toIso8601String()
+          .split('.')
+          .first
+          .replaceAll(':', '-');
+      final file = File(p.join(dir.path, 'talk_session_$stamp.csv'));
+      await file.writeAsString(csv);
+      if (context.mounted) _toast(context, 'Exported to ${file.path}');
+    } catch (e) {
+      if (context.mounted) _toast(context, 'Export failed: $e');
+    }
+  }
+
+  String _buildCsv(SessionRecord r) {
+    String esc(Object? v) {
+      final s = '$v';
+      if (s.contains(',') || s.contains('"') || s.contains('\n')) {
+        return '"${s.replaceAll('"', '""')}"';
+      }
+      return s;
+    }
+
+    String line(List<Object?> cells) => cells.map(esc).join(',');
+
+    final b = StringBuffer();
+    b.writeln(line(['Field', 'Value']));
+    b.writeln(line(['Started At', r.startedAt.toIso8601String()]));
+    b.writeln(line(['Duration', fmtDuration(r.duration)]));
+    b.writeln(line(['Status', r.status.name]));
+    b.writeln(line(['Model', r.model]));
+    b.writeln(line(['Voice', r.voice]));
+    b.writeln(line(['Audio Input Tokens', r.stats.audioInputTokens]));
+    b.writeln(line(['Text Input Tokens', r.stats.textInputTokens]));
+    b.writeln(line(['Cached Input Tokens', r.stats.cachedInputTokens]));
+    b.writeln(line(['Audio Output Tokens', r.stats.audioOutputTokens]));
+    b.writeln(line(['Text Output Tokens', r.stats.textOutputTokens]));
+    b.writeln(line(['Input Cost (USD, approx)', r.costs.inputCost]));
+    b.writeln(line(['Output Cost (USD, approx)', r.costs.outputCost]));
+    b.writeln(line(['Total Cost (USD, approx)', r.costs.totalCost]));
+    if (r.transcript.isNotEmpty) {
+      b.writeln();
+      b.writeln(line(['Time', 'Role', 'Text']));
+      for (final e in r.transcript) {
+        b.writeln(line([e.time.toIso8601String(), e.role, e.text]));
+      }
+    }
+    return b.toString();
+  }
+
+  void _toast(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.surfaceAlt,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 }
 
 /// Read-only details for a recorded session: metadata, token/cost breakdown,
@@ -478,6 +588,8 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
               ),
               const SizedBox(height: 16),
               _tokens(r),
+              const SizedBox(height: 10),
+              const _ApproxCostNote(),
               const Divider(color: AppColors.border, height: 32),
               const SectionLabel('Transcript'),
               const SizedBox(height: 10),
@@ -580,39 +692,50 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
 
   Widget _line(TranscriptEntry e) {
     final isUser = e.isUser;
+    final accent = isUser ? AppColors.cyan : AppColors.violet;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 58,
-          child: Text(
-            '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
-            style: AppFonts.mono(
-              TextStyle(
-                fontSize: 12,
-                color: isUser ? AppColors.textDim : AppColors.violet,
+          width: 44,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
+              style: AppFonts.mono(
+                TextStyle(
+                  fontSize: 12,
+                  color: isUser ? AppColors.textDim : AppColors.violet,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            isUser ? Icons.person_rounded : Icons.smart_toy_rounded,
+            size: 15,
+            color: accent,
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              style: const TextStyle(fontSize: 14, height: 1.45),
-              children: [
-                TextSpan(
-                  text: isUser ? 'User: ' : 'Assistant: ',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: e.text,
-                  style: const TextStyle(color: AppColors.text),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              e.text,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.45,
+                color: isUser ? AppColors.textDim : AppColors.text,
+              ),
             ),
           ),
         ),
@@ -642,4 +765,31 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
 
   static String _cap(String s) =>
       s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+}
+
+/// Small italic note clarifying that all displayed costs are estimates derived
+/// from token counts and published prices, not billed amounts.
+class _ApproxCostNote extends StatelessWidget {
+  const _ApproxCostNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: const [
+        Icon(Icons.info_outline_rounded, size: 13, color: AppColors.textFaint),
+        SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Costs are approximate estimates, not exact billed amounts.',
+            style: TextStyle(
+              color: AppColors.textFaint,
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -530,40 +530,59 @@ class _WaveformPainter extends CustomPainter {
     }
     final drive = active ? 0.22 + amp : 0.10;
 
+    // Multiple hues the field glides through so it never reads as a flat
+    // white/green band. The base [color] anchors it; the rest add life.
+    final palette = <Color>[
+      color,
+      AppColors.violet,
+      AppColors.amber,
+      AppColors.green,
+      AppColors.cyanBright,
+    ];
+    Color sample(double p) {
+      p = (p % 1.0 + 1.0) % 1.0; // wrap into 0..1
+      final scaled = p * palette.length;
+      final i = scaled.floor() % palette.length;
+      final j = (i + 1) % palette.length;
+      return Color.lerp(palette[i], palette[j], scaled - scaled.floor())!;
+    }
+
     for (var i = 0; i < n; i++) {
       final env = math.sin((i / (n - 1)) * math.pi); // taper at the edges
-      // Two detuned oscillators per bar give an organic, spectrum-like wobble
-      // instead of one flat scrolling blob.
+      // Two detuned oscillators per bar give an organic wobble in the size.
       final o1 =
           0.5 + 0.5 * math.sin(t * twoPi * (1.0 + (i % 6) * 0.22) + i * 0.7);
       final o2 = 0.5 + 0.5 * math.sin(t * twoPi * 2.3 - i * 0.5);
       final wobble = o1 * 0.6 + o2 * 0.4;
-      // Blend the live mic sample with the wobble so speech still shapes it.
       final lvl = ((levels[i] * 0.6 + drive * wobble) * env).clamp(0.0, 1.0);
-      final h = lvl * size.height * 0.96;
+      // Each dot stays roughly circular; it grows a little with the level.
+      final h = barW + lvl * size.height * 0.42;
       final x = i * (barW + gap);
 
-      // Hue glides cyan -> violet across the field and drifts over time.
-      final dist = (i - n / 2).abs() / (n / 2);
-      final hue = (dist * 0.55 + 0.12 * math.sin(t * twoPi)).clamp(0.0, 1.0);
-      final c = Color.lerp(color, AppColors.violet, hue)!;
+      // A travelling sine wave lifts every dot up and down with its phase
+      // shifting along the row, so the whole field undulates like a curve
+      // instead of only pulsing in place.
+      final phase = t * twoPi + (i / n) * twoPi * 2.4;
+      final swing = size.height * 0.22 * (active ? 0.6 + amp * 0.5 : 0.5);
+      final cy = mid + math.sin(phase) * swing * env;
+
+      // Hue marches across the palette by position and drifts over time.
+      final c = sample((i / n) + t * 0.6);
 
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, mid - h / 2, barW, math.max(h, barW)),
+        Rect.fromLTWH(x, cy - h / 2, barW, math.max(h, barW)),
         Radius.circular(barW),
       );
-      // Glow blooms with the bar height so loud peaks light up.
-      if (lvl > 0.18) {
-        canvas.drawRRect(
-          rect,
-          Paint()
-            ..color = c.withValues(alpha: (active ? 0.5 : 0.2) * lvl + 0.08)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, active ? 8 : 4),
-        );
-      }
+      // Soft glow under each dot, blooming with its level.
       canvas.drawRRect(
         rect,
-        Paint()..color = c.withValues(alpha: active ? 0.98 : 0.45),
+        Paint()
+          ..color = c.withValues(alpha: (active ? 0.45 : 0.22) + 0.25 * lvl)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, active ? 8 : 5),
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()..color = c.withValues(alpha: active ? 0.98 : 0.6),
       );
     }
   }
