@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'nav.dart';
 import 'pages/configuration_page.dart';
+import 'pages/events_page.dart';
 import 'pages/history_page.dart';
 import 'pages/live_session_page.dart';
 import 'pages/logs_page.dart';
@@ -119,6 +120,8 @@ class _AppShellState extends State<AppShell> {
         return HistoryPage(c: c);
       case 3:
         return ConfigurationPage(c: c);
+      case 4:
+        return EventsPage(c: c);
       case 0:
       default:
         return LiveSessionPage(c: c, onNavigate: _select);
