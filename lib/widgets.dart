@@ -264,6 +264,26 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final lightLabel = Text(
+      label,
+      overflow: expand ? TextOverflow.ellipsis : TextOverflow.clip,
+      softWrap: false,
+      style: const TextStyle(
+        color: Color(0xFF06222A),
+        fontWeight: FontWeight.w700,
+        fontSize: 14,
+      ),
+    );
+    final dangerLabel = Text(
+      label,
+      overflow: expand ? TextOverflow.ellipsis : TextOverflow.clip,
+      softWrap: false,
+      style: const TextStyle(
+        color: AppColors.red,
+        fontWeight: FontWeight.w700,
+        fontSize: 14,
+      ),
+    );
     final child = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -272,14 +292,7 @@ class PrimaryButton extends StatelessWidget {
           Icon(icon, size: 18, color: const Color(0xFF06222A)),
           const SizedBox(width: 8),
         ],
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF06222A),
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
-        ),
+        if (expand) Flexible(child: lightLabel) else lightLabel,
       ],
     );
     return Opacity(
@@ -308,14 +321,10 @@ class PrimaryButton extends StatelessWidget {
                         Icon(icon, size: 18, color: AppColors.red),
                         const SizedBox(width: 8),
                       ],
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          color: AppColors.red,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
+                      if (expand)
+                        Flexible(child: dangerLabel)
+                      else
+                        dangerLabel,
                     ],
                   )
                 : child,
@@ -334,6 +343,7 @@ class GhostButton extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.active = false,
+    this.expand = false,
   });
 
   final String label;
@@ -341,10 +351,20 @@ class GhostButton extends StatelessWidget {
   final IconData? icon;
   final bool active;
 
+  /// When true the button fills its (bounded) width and the label ellipsizes
+  /// rather than overflowing — used when placed in an Expanded slot.
+  final bool expand;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
     final c = active ? AppColors.cyan : AppColors.text;
+    final labelText = Text(
+      label,
+      overflow: expand ? TextOverflow.ellipsis : TextOverflow.clip,
+      softWrap: false,
+      style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 14),
+    );
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: Material(
@@ -360,20 +380,14 @@ class GhostButton extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
                   Icon(icon, size: 18, color: c),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: c,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
+                if (expand) Flexible(child: labelText) else labelText,
               ],
             ),
           ),
