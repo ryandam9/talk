@@ -321,10 +321,7 @@ class PrimaryButton extends StatelessWidget {
                         Icon(icon, size: 18, color: AppColors.red),
                         const SizedBox(width: 8),
                       ],
-                      if (expand)
-                        Flexible(child: dangerLabel)
-                      else
-                        dangerLabel,
+                      if (expand) Flexible(child: dangerLabel) else dangerLabel,
                     ],
                   )
                 : child,

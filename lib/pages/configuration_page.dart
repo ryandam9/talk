@@ -293,7 +293,10 @@ class ConfigurationPage extends StatelessWidget {
       },
     );
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 32, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 16 : 32,
+        vertical: 14,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.sidebar,
         border: Border(top: BorderSide(color: AppColors.border)),

@@ -110,82 +110,85 @@ class _HistoryPageState extends State<HistoryPage> {
           compact ? 16 : 24,
           18,
         ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Session History',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Audit trail of all WebRTC audio interactions',
-                      style: TextStyle(color: AppColors.textDim, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              GhostButton(
-                label: 'Export CSV',
-                icon: Icons.download_rounded,
-                onTap: () => _exportCsv(context),
-              ),
-            ],
-          ),
-          SizedBox(height: compact ? 16 : 22),
-          if (!compact) ...[
-            _tableHeader(),
-            const Divider(color: AppColors.border, height: 24),
-          ],
-          for (var i = 0; i < c.history.length; i++) ...[
-            compact
-                ? _sessionCard(context, i, c.history[i])
-                : _row(context, i, c.history[i]),
-            if (i < c.history.length - 1)
-              Divider(
-                color: AppColors.borderSubtle,
-                height: compact ? 18 : 28,
-              ),
-          ],
-          if (c.history.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(
-                child: Text(
-                  'No sessions recorded yet.',
-                  style: TextStyle(color: AppColors.textFaint),
-                ),
-              ),
-            ),
-          const SizedBox(height: 18),
-          if (compact)
-            Column(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _pagination(),
-                const SizedBox(height: 8),
-                const _ApproxCostNote(),
-              ],
-            )
-          else
-            Row(
-              children: [
-                _pagination(),
-                const Spacer(),
-                const _ApproxCostNote(),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Session History',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Audit trail of all WebRTC audio interactions',
+                        style: TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GhostButton(
+                  label: 'Export CSV',
+                  icon: Icons.download_rounded,
+                  onTap: () => _exportCsv(context),
+                ),
               ],
             ),
-        ],
+            SizedBox(height: compact ? 16 : 22),
+            if (!compact) ...[
+              _tableHeader(),
+              const Divider(color: AppColors.border, height: 24),
+            ],
+            for (var i = 0; i < c.history.length; i++) ...[
+              compact
+                  ? _sessionCard(context, i, c.history[i])
+                  : _row(context, i, c.history[i]),
+              if (i < c.history.length - 1)
+                Divider(
+                  color: AppColors.borderSubtle,
+                  height: compact ? 18 : 28,
+                ),
+            ],
+            if (c.history.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: Text(
+                    'No sessions recorded yet.',
+                    style: TextStyle(color: AppColors.textFaint),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 18),
+            if (compact)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _pagination(),
+                  const SizedBox(height: 8),
+                  const _ApproxCostNote(),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  _pagination(),
+                  const Spacer(),
+                  const _ApproxCostNote(),
+                ],
+              ),
+          ],
         ),
       ),
     );
@@ -448,7 +451,11 @@ class _HistoryPageState extends State<HistoryPage> {
           child: col('INPUT', [
             ('Audio', fmtCompact(r.stats.audioInputTokens), AppColors.cyan),
             ('Text', fmtCompact(r.stats.textInputTokens), AppColors.cyan),
-            ('Cached', fmtCompact(r.stats.cachedInputTokens), AppColors.textDim),
+            (
+              'Cached',
+              fmtCompact(r.stats.cachedInputTokens),
+              AppColors.textDim,
+            ),
           ]),
         ),
         SizedBox(

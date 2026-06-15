@@ -532,7 +532,10 @@ class BottomNav extends StatelessWidget {
           onDestinationSelected: (i) => onSelect(sidebarItems[i].page),
           destinations: [
             for (final it in sidebarItems)
-              NavigationDestination(icon: Icon(it.icon), label: _short(it.label)),
+              NavigationDestination(
+                icon: Icon(it.icon),
+                label: _short(it.label),
+              ),
           ],
         ),
       ),
