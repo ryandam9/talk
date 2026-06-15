@@ -96,13 +96,18 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _historyTable(BuildContext context, bool compact) {
-    return AppCard(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 16 : 24,
-        compact ? 18 : 22,
-        compact ? 16 : 24,
-        18,
-      ),
+    // A RadioGroup ancestor manages selection so the individual Radios don't
+    // need the (now deprecated) groupValue/onChanged.
+    return RadioGroup<int>(
+      groupValue: _selected,
+      onChanged: (v) => setState(() => _selected = v),
+      child: AppCard(
+        padding: EdgeInsets.fromLTRB(
+          compact ? 16 : 24,
+          compact ? 18 : 22,
+          compact ? 16 : 24,
+          18,
+        ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -179,6 +184,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ],
             ),
         ],
+        ),
       ),
     );
   }
@@ -210,8 +216,6 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               Radio<int>(
                 value: index,
-                groupValue: _selected,
-                onChanged: (v) => setState(() => _selected = v),
                 activeColor: AppColors.cyan,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: VisualDensity.compact,
@@ -348,8 +352,6 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.topLeft,
             child: Radio<int>(
               value: index,
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v),
               activeColor: AppColors.cyan,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
