@@ -25,9 +25,13 @@ class LiveSessionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = c.isLive;
     return LayoutBuilder(
-      builder: (context, cons) => cons.maxWidth < 720
-          ? _compact(context, live)
-          : _wide(context, live),
+      builder: (context, cons) {
+        // Use the scrolling layout when the viewport is too narrow OR too short
+        // for the fixed fill-the-viewport layout (e.g. when the connection
+        // warning banner is taking space above it).
+        final useCompact = cons.maxWidth < 720 || cons.maxHeight < 760;
+        return useCompact ? _compact(context, live) : _wide(context, live);
+      },
     );
   }
 
@@ -82,7 +86,9 @@ class LiveSessionPage extends StatelessWidget {
       children: [
         _header(context, live, compact: true),
         const SizedBox(height: 14),
-        _visualizer(live),
+        // The visualizer uses an Expanded internally, so it needs a bounded
+        // height inside the scrolling column.
+        SizedBox(height: 300, child: _visualizer(live)),
         const SizedBox(height: 16),
         _telemetry(live),
         const SizedBox(height: 16),
@@ -167,11 +173,13 @@ class LiveSessionPage extends StatelessWidget {
             label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
             icon: c.micMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
             active: !c.micMuted,
+            expand: compact,
             onTap: c.toggleMute,
           )
         : GhostButton(
             label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
             icon: Icons.mic_rounded,
+            expand: compact,
             onTap: null,
           );
     final primaryButton = live
@@ -179,11 +187,13 @@ class LiveSessionPage extends StatelessWidget {
             label: 'End Session',
             icon: Icons.stop_circle_outlined,
             danger: true,
+            expand: compact,
             onTap: () => c.stop(),
           )
         : PrimaryButton(
             label: 'Start Session',
             icon: Icons.graphic_eq_rounded,
+            expand: compact,
             onTap: c.connecting ? null : c.start,
           );
 

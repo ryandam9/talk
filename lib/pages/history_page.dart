@@ -30,7 +30,9 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, cons) {
-        final compact = cons.maxWidth < 720;
+        // Use the stacked card layout whenever the wide multi-column table
+        // would be cramped (i.e. below the desktop / sidebar breakpoint).
+        final compact = cons.maxWidth < 900;
         final pad = compact ? 16.0 : 32.0;
         return ListView(
           padding: EdgeInsets.fromLTRB(pad, compact ? 18 : 28, pad, 32),
@@ -96,13 +98,18 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _historyTable(BuildContext context, bool compact) {
-    return AppCard(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 16 : 24,
-        compact ? 18 : 22,
-        compact ? 16 : 24,
-        18,
-      ),
+    // A RadioGroup ancestor manages selection so the individual Radios don't
+    // need the (now deprecated) groupValue/onChanged.
+    return RadioGroup<int>(
+      groupValue: _selected,
+      onChanged: (v) => setState(() => _selected = v),
+      child: AppCard(
+        padding: EdgeInsets.fromLTRB(
+          compact ? 16 : 24,
+          compact ? 18 : 22,
+          compact ? 16 : 24,
+          18,
+        ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -179,6 +186,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ],
             ),
         ],
+        ),
       ),
     );
   }
@@ -210,8 +218,6 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               Radio<int>(
                 value: index,
-                groupValue: _selected,
-                onChanged: (v) => setState(() => _selected = v),
                 activeColor: AppColors.cyan,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: VisualDensity.compact,
@@ -348,8 +354,6 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.topLeft,
             child: Radio<int>(
               value: index,
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v),
               activeColor: AppColors.cyan,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,

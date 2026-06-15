@@ -179,71 +179,74 @@ class LogsPage extends StatelessWidget {
 
   Widget _header(BuildContext context) {
     final dur = c.elapsed;
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Expanded(
+              child: Text(
                 'Live Conversation Transcript',
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 26,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 18,
-                runSpacing: 6,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 13,
-                        color: AppColors.textDim,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _dateLabel(),
-                        style: const TextStyle(
-                          color: AppColors.textDim,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.timer_outlined,
-                        size: 13,
-                        color: AppColors.textDim,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Duration: ${fmtDuration(dur)}',
-                        style: const TextStyle(
-                          color: AppColors.textDim,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            GhostButton(
+              label: 'Export Log',
+              icon: Icons.download_rounded,
+              onTap: () => _exportLog(context),
+            ),
+          ],
         ),
-        GhostButton(
-          label: 'Export Log',
-          icon: Icons.download_rounded,
-          onTap: () => _exportLog(context),
+        const SizedBox(height: 10),
+        // Meta spans the full width below the title, so it never gets squeezed
+        // next to the button on narrow screens.
+        Wrap(
+          spacing: 18,
+          runSpacing: 6,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 13,
+                  color: AppColors.textDim,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _dateLabel(),
+                  style: const TextStyle(
+                    color: AppColors.textDim,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.timer_outlined,
+                  size: 13,
+                  color: AppColors.textDim,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Duration: ${fmtDuration(dur)}',
+                  style: const TextStyle(
+                    color: AppColors.textDim,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );
