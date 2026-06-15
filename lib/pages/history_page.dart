@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../fonts.dart';
 import '../models.dart';
@@ -9,9 +12,19 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
 
-class HistoryPage extends StatelessWidget {
+class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key, required this.c});
   final SessionController c;
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  SessionController get c => widget.c;
+
+  /// Index into [c.history] of the session selected for CSV export.
+  int? _selected;
 
   @override
   Widget build(BuildContext context) {
@@ -90,15 +103,9 @@ class HistoryPage extends StatelessWidget {
                 ),
               ),
               GhostButton(
-                label: 'Filter',
-                icon: Icons.filter_list_rounded,
-                onTap: () {},
-              ),
-              const SizedBox(width: 12),
-              GhostButton(
                 label: 'Export CSV',
                 icon: Icons.download_rounded,
-                onTap: () {},
+                onTap: () => _exportCsv(context),
               ),
             ],
           ),
@@ -106,7 +113,7 @@ class HistoryPage extends StatelessWidget {
           _tableHeader(),
           const Divider(color: AppColors.border, height: 24),
           for (var i = 0; i < c.history.length; i++) ...[
-            _row(context, c.history[i]),
+            _row(context, i, c.history[i]),
             if (i < c.history.length - 1)
               const Divider(color: AppColors.borderSubtle, height: 28),
           ],
@@ -137,6 +144,7 @@ class HistoryPage extends StatelessWidget {
     const style = AppText.label;
     return Row(
       children: const [
+        SizedBox(width: 40),
         Expanded(flex: 20, child: Text('DATE & TIME', style: style)),
         Expanded(flex: 12, child: Text('DURATION', style: style)),
         Expanded(
@@ -152,7 +160,7 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, SessionRecord r) {
+  Widget _row(BuildContext context, int index, SessionRecord r) {
     final (statusColor, statusLabel) = switch (r.status) {
       SessionStatus.completed => (AppColors.green, 'COMPLETED'),
       SessionStatus.failed => (AppColors.red, 'FAILED'),
@@ -161,6 +169,20 @@ class HistoryPage extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(
+          width: 40,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Radio<int>(
+              value: index,
+              groupValue: _selected,
+              onChanged: (v) => setState(() => _selected = v),
+              activeColor: AppColors.cyan,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ),
         Expanded(
           flex: 20,
           child: Column(
@@ -408,6 +430,83 @@ class HistoryPage extends StatelessWidget {
   String _dur(Duration d) {
     String two(int x) => x.toString().padLeft(2, '0');
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  }
+
+  /// Writes the selected session to a CSV file in the Downloads folder (falling
+  /// back to the app documents directory) and reports the path.
+  Future<void> _exportCsv(BuildContext context) async {
+    final idx = _selected;
+    if (idx == null || idx < 0 || idx >= c.history.length) {
+      _toast(context, 'Select a session to export first.');
+      return;
+    }
+    final r = c.history[idx];
+    final csv = _buildCsv(r);
+    try {
+      Directory? dir;
+      try {
+        dir = await getDownloadsDirectory();
+      } catch (_) {
+        // Downloads dir isn't available on every platform (e.g. Android).
+      }
+      dir ??= await getApplicationDocumentsDirectory();
+      final stamp = r.startedAt
+          .toIso8601String()
+          .split('.')
+          .first
+          .replaceAll(':', '-');
+      final file = File(p.join(dir.path, 'talk_session_$stamp.csv'));
+      await file.writeAsString(csv);
+      if (context.mounted) _toast(context, 'Exported to ${file.path}');
+    } catch (e) {
+      if (context.mounted) _toast(context, 'Export failed: $e');
+    }
+  }
+
+  String _buildCsv(SessionRecord r) {
+    String esc(Object? v) {
+      final s = '$v';
+      if (s.contains(',') || s.contains('"') || s.contains('\n')) {
+        return '"${s.replaceAll('"', '""')}"';
+      }
+      return s;
+    }
+
+    String line(List<Object?> cells) => cells.map(esc).join(',');
+
+    final b = StringBuffer();
+    b.writeln(line(['Field', 'Value']));
+    b.writeln(line(['Started At', r.startedAt.toIso8601String()]));
+    b.writeln(line(['Duration', fmtDuration(r.duration)]));
+    b.writeln(line(['Status', r.status.name]));
+    b.writeln(line(['Model', r.model]));
+    b.writeln(line(['Voice', r.voice]));
+    b.writeln(line(['Audio Input Tokens', r.stats.audioInputTokens]));
+    b.writeln(line(['Text Input Tokens', r.stats.textInputTokens]));
+    b.writeln(line(['Cached Input Tokens', r.stats.cachedInputTokens]));
+    b.writeln(line(['Audio Output Tokens', r.stats.audioOutputTokens]));
+    b.writeln(line(['Text Output Tokens', r.stats.textOutputTokens]));
+    b.writeln(line(['Input Cost (USD, approx)', r.costs.inputCost]));
+    b.writeln(line(['Output Cost (USD, approx)', r.costs.outputCost]));
+    b.writeln(line(['Total Cost (USD, approx)', r.costs.totalCost]));
+    if (r.transcript.isNotEmpty) {
+      b.writeln();
+      b.writeln(line(['Time', 'Role', 'Text']));
+      for (final e in r.transcript) {
+        b.writeln(line([e.time.toIso8601String(), e.role, e.text]));
+      }
+    }
+    return b.toString();
+  }
+
+  void _toast(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.surfaceAlt,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 }
 
