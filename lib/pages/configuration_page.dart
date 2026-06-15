@@ -33,7 +33,11 @@ class ConfigurationPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CardTitle(icon: Icons.tune_rounded, title: 'AI Model & Voice'),
+          const CardTitle(
+            icon: Icons.tune_rounded,
+            title: 'AI Model & Voice',
+            iconColor: AppColors.cyan,
+          ),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -54,7 +58,11 @@ class ConfigurationPage extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             'Sent directly to OpenAI from this device and stored locally.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+            style: TextStyle(
+              color: AppColors.textDim,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 20),
           Row(
@@ -123,7 +131,11 @@ class ConfigurationPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CardTitle(icon: Icons.dns_rounded, title: 'Connection'),
+          const CardTitle(
+            icon: Icons.dns_rounded,
+            title: 'Connection',
+            iconColor: AppColors.violet,
+          ),
           const SizedBox(height: 20),
           const SectionLabel('STUN / TURN server'),
           const SizedBox(height: 8),
@@ -132,7 +144,11 @@ class ConfigurationPage extends StatelessWidget {
           const Text(
             'Passed to the WebRTC peer connection. STUN works without '
             'credentials; TURN also needs the username & credential below.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+            style: TextStyle(
+              color: AppColors.textDim,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 16),
           Row(
@@ -176,7 +192,11 @@ class ConfigurationPage extends StatelessWidget {
             'Tunes server voice-activity detection. Lower it if the model '
             'replies to background noise or silence; raise it if it misses '
             'soft speech.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+            style: TextStyle(
+              color: AppColors.textDim,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 18),
           Row(
@@ -315,7 +335,7 @@ class _TokenFieldState extends State<_TokenField> {
         prefixIcon: const Icon(
           Icons.key_rounded,
           size: 18,
-          color: AppColors.textDim,
+          color: AppColors.cyan,
         ),
         suffixIcon: IconButton(
           icon: Icon(
