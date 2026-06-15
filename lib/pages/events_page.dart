@@ -60,11 +60,12 @@ class _EventsPageState extends State<EventsPage> {
             return terms.every(hay.contains);
           }).toList();
     final queryLabel = terms.join(' ');
+    final pad = MediaQuery.sizeOf(context).width < 720 ? 16.0 : 32.0;
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+          padding: EdgeInsets.fromLTRB(pad, 24, pad, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -81,7 +82,7 @@ class _EventsPageState extends State<EventsPage> {
               : events.isEmpty
               ? _noMatches(queryLabel)
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
+                  padding: EdgeInsets.fromLTRB(pad, 0, pad, 24),
                   itemCount: events.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {

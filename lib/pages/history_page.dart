@@ -28,42 +28,63 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
-      children: [
-        Row(
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final compact = cons.maxWidth < 720;
+        final pad = compact ? 16.0 : 32.0;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(pad, compact ? 18 : 28, pad, 32),
           children: [
-            Expanded(
-              child: MetricCard(
-                label: 'Total Sessions',
-                value: fmtInt(c.totalSessions),
-                valueColor: AppColors.cyan,
-                sub: 'recorded on this device',
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: MetricCard(
-                label: 'Total Duration',
-                value: fmtHoursLabel(c.totalDuration),
-                sub: 'Avg ${_avgMinutes()}m per session',
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: MetricCard(
-                label: 'Tokens Consumed',
-                value: fmtCompact(c.totalTokens),
-                valueColor: AppColors.violet,
-                sub: 'across all sessions',
-              ),
-            ),
+            _metrics(compact),
+            SizedBox(height: compact ? 16 : 24),
+            _historyTable(context, compact),
+            SizedBox(height: compact ? 16 : 24),
+            _throughput(),
           ],
-        ),
-        const SizedBox(height: 24),
-        _historyTable(context),
-        const SizedBox(height: 24),
-        _throughput(),
+        );
+      },
+    );
+  }
+
+  Widget _metrics(bool compact) {
+    final cards = [
+      MetricCard(
+        label: 'Total Sessions',
+        value: fmtInt(c.totalSessions),
+        valueColor: AppColors.cyan,
+        sub: 'recorded on this device',
+      ),
+      MetricCard(
+        label: 'Total Duration',
+        value: fmtHoursLabel(c.totalDuration),
+        sub: 'Avg ${_avgMinutes()}m per session',
+      ),
+      MetricCard(
+        label: 'Tokens Consumed',
+        value: fmtCompact(c.totalTokens),
+        valueColor: AppColors.violet,
+        sub: 'across all sessions',
+      ),
+    ];
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cards[0],
+          const SizedBox(height: 12),
+          cards[1],
+          const SizedBox(height: 12),
+          cards[2],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: cards[0]),
+        const SizedBox(width: 20),
+        Expanded(child: cards[1]),
+        const SizedBox(width: 20),
+        Expanded(child: cards[2]),
       ],
     );
   }
@@ -74,9 +95,14 @@ class _HistoryPageState extends State<HistoryPage> {
     return avg.toStringAsFixed(0);
   }
 
-  Widget _historyTable(BuildContext context) {
+  Widget _historyTable(BuildContext context, bool compact) {
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 16 : 24,
+        compact ? 18 : 22,
+        compact ? 16 : 24,
+        18,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -109,13 +135,20 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          _tableHeader(),
-          const Divider(color: AppColors.border, height: 24),
+          SizedBox(height: compact ? 16 : 22),
+          if (!compact) ...[
+            _tableHeader(),
+            const Divider(color: AppColors.border, height: 24),
+          ],
           for (var i = 0; i < c.history.length; i++) ...[
-            _row(context, i, c.history[i]),
+            compact
+                ? _sessionCard(context, i, c.history[i])
+                : _row(context, i, c.history[i]),
             if (i < c.history.length - 1)
-              const Divider(color: AppColors.borderSubtle, height: 28),
+              Divider(
+                color: AppColors.borderSubtle,
+                height: compact ? 18 : 28,
+              ),
           ],
           if (c.history.isEmpty)
             const Padding(
@@ -128,12 +161,152 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           const SizedBox(height: 18),
+          if (compact)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _pagination(),
+                const SizedBox(height: 8),
+                const _ApproxCostNote(),
+              ],
+            )
+          else
+            Row(
+              children: [
+                _pagination(),
+                const Spacer(),
+                const _ApproxCostNote(),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Phone-friendly stacked card for one session (replaces the wide table row).
+  Widget _sessionCard(BuildContext context, int index, SessionRecord r) {
+    final (statusColor, statusLabel) = switch (r.status) {
+      SessionStatus.completed => (AppColors.green, 'COMPLETED'),
+      SessionStatus.failed => (AppColors.red, 'FAILED'),
+      SessionStatus.archived => (AppColors.violet, 'ARCHIVED'),
+    };
+    final total =
+        r.stats.audioInputTokens +
+        r.stats.textInputTokens +
+        r.stats.cachedInputTokens +
+        r.stats.audioOutputTokens +
+        r.stats.textOutputTokens;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 6, 12, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              _pagination(),
-              const Spacer(),
-              const _ApproxCostNote(),
+              Radio<int>(
+                value: index,
+                groupValue: _selected,
+                onChanged: (v) => setState(() => _selected = v),
+                activeColor: AppColors.cyan,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _date(r.startedAt),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_time(r.startedAt)} UTC · ${_dur(r.duration)}',
+                      style: const TextStyle(
+                        color: AppColors.textDim,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              StatusBadge(label: statusLabel, color: statusColor),
             ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _miniStat('Tokens', fmtCompact(total))),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _miniStat(
+                  'Total Cost',
+                  money(r.costs.totalCost),
+                  color: AppColors.cyan,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Input — Audio ${fmtCompact(r.stats.audioInputTokens)}, '
+            'Text ${fmtCompact(r.stats.textInputTokens)}, '
+            'Cached ${fmtCompact(r.stats.cachedInputTokens)}\n'
+            'Output — Audio ${fmtCompact(r.stats.audioOutputTokens)}, '
+            'Text ${fmtCompact(r.stats.textOutputTokens)}',
+            style: const TextStyle(
+              color: AppColors.textDim,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => _SessionDetailsDialog(record: r),
+              ),
+              icon: const Icon(Icons.article_outlined, size: 16),
+              label: const Text('Details'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.cyan),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniStat(String label, String value, {Color color = AppColors.text}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(), style: AppText.label),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ],
       ),

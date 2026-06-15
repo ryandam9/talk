@@ -16,6 +16,8 @@ class LogsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    final pad = compact ? 16.0 : 40.0;
     final query = c.searchQuery.trim();
     final searching = query.isNotEmpty;
     final entries = searching
@@ -28,7 +30,7 @@ class LogsPage extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(40, 28, 40, 16),
+            padding: EdgeInsets.fromLTRB(pad, compact ? 18 : 28, pad, 16),
             children: [
               _header(context),
               const SizedBox(height: 28),
@@ -53,7 +55,7 @@ class LogsPage extends StatelessWidget {
             ],
           ),
         ),
-        _composer(),
+        _composer(compact, pad),
       ],
     );
   }
@@ -193,34 +195,45 @@ class LogsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 18,
+                runSpacing: 6,
                 children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 13,
-                    color: AppColors.textDim,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 13,
+                        color: AppColors.textDim,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _dateLabel(),
+                        style: const TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    _dateLabel(),
-                    style: const TextStyle(
-                      color: AppColors.textDim,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 18),
-                  const Icon(
-                    Icons.timer_outlined,
-                    size: 13,
-                    color: AppColors.textDim,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Duration: ${fmtDuration(dur)}',
-                    style: const TextStyle(
-                      color: AppColors.textDim,
-                      fontSize: 13,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.timer_outlined,
+                        size: 13,
+                        color: AppColors.textDim,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Duration: ${fmtDuration(dur)}',
+                        style: const TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -537,11 +550,11 @@ class LogsPage extends StatelessWidget {
     );
   }
 
-  Widget _composer() {
+  Widget _composer(bool compact, double pad) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 8, 40, 24),
+      padding: EdgeInsets.fromLTRB(pad, 8, pad, compact ? 12 : 24),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
@@ -562,26 +575,30 @@ class LogsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              c.isLive ? 'Live Stream' : 'Offline',
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
+            // The status label, live waveform and attach affordance are
+            // desktop-only; phones keep just the dot, field and send button.
+            if (!compact) ...[
+              Text(
+                c.isLive ? 'Live Stream' : 'Offline',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
               ),
-            ),
-            const SizedBox(width: 20),
-            const Icon(Icons.mic_rounded, size: 20, color: AppColors.textDim),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 56,
-              height: 24,
-              child: Waveform(
-                levels: c.waveform.sublist(c.waveform.length - 12),
-                active: c.audioActive,
+              const SizedBox(width: 20),
+              const Icon(Icons.mic_rounded, size: 20, color: AppColors.textDim),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 56,
                 height: 24,
+                child: Waveform(
+                  levels: c.waveform.sublist(c.waveform.length - 12),
+                  active: c.audioActive,
+                  height: 24,
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
+              const SizedBox(width: 16),
+            ],
             Expanded(
               child: TextField(
                 controller: c.composerController,
@@ -603,12 +620,14 @@ class LogsPage extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            const Icon(
-              Icons.attach_file_rounded,
-              size: 20,
-              color: AppColors.textDim,
-            ),
+            if (!compact) ...[
+              const SizedBox(width: 12),
+              const Icon(
+                Icons.attach_file_rounded,
+                size: 20,
+                color: AppColors.textDim,
+              ),
+            ],
             const SizedBox(width: 14),
             GestureDetector(
               onTap: c.isLive ? c.sendTypedMessage : null,
