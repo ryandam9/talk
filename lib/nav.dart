@@ -15,6 +15,7 @@ const sidebarItems = [
   NavItem(Icons.mic_none_rounded, 'Live Session', 0),
   NavItem(Icons.subject_rounded, 'Transcripts', 1),
   NavItem(Icons.bar_chart_rounded, 'Analytics', 2),
+  NavItem(Icons.data_object_rounded, 'API Events', 4),
   NavItem(Icons.settings_rounded, 'Settings', 3),
 ];
 
@@ -105,7 +106,11 @@ class Sidebar extends StatelessWidget {
             _SidebarTile(
               item: item,
               active: current == item.page,
-              badgeCount: item.page == 1 ? controller.transcript.length : 0,
+              badgeCount: switch (item.page) {
+                1 => controller.transcript.length,
+                4 => controller.events.length,
+                _ => 0,
+              },
               onTap: () => onSelect(item.page),
             ),
           const Spacer(),
