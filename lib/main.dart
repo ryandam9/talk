@@ -78,7 +78,11 @@ class _AppShellState extends State<AppShell> {
                   Expanded(
                     child: Column(
                       children: [
-                        TopBar(controller: c, onNavigate: _select),
+                        TopBar(
+                          controller: c,
+                          onNavigate: _select,
+                          current: _page,
+                        ),
                         if (c.lastError != null)
                           ConnectionWarning(
                             error: c.lastError!,

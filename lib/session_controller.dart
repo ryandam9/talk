@@ -130,6 +130,8 @@ class SessionController extends ChangeNotifier {
   String lastTranscript = '';
   final List<TranscriptEntry> transcript = [];
   final List<EventEntry> events = [];
+  // Monotonic counter so each captured event gets a unique sequence number.
+  int _eventSeq = 0;
 
   final List<SessionRecord> history = [];
   final HistoryStore _store = HistoryStore();
@@ -324,6 +326,7 @@ class SessionController extends ChangeNotifier {
       // Fresh conversation per session (the previous one is saved to history).
       transcript.clear();
       events.clear();
+      _eventSeq = 0;
       lastTranscript = '';
       lastError = null;
       statusKind = StatusKind.success;
@@ -523,12 +526,14 @@ class SessionController extends ChangeNotifier {
   }
 
   void _onEvent(Map<String, dynamic> e) {
+    _eventSeq += 1;
     events.insert(
       0,
       EventEntry(
         DateTime.now().toUtc().toIso8601String(),
         const JsonEncoder.withIndent('  ').convert(e),
         type: e['type']?.toString() ?? '',
+        seq: _eventSeq,
       ),
     );
     if (events.length > 60) events.removeRange(60, events.length);

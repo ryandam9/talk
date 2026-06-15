@@ -476,12 +476,21 @@ class _StartButton extends StatelessWidget {
   }
 }
 
-/// Top application bar: brand + transcript search.
+/// Top application bar: brand + transcript/event search.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, required this.controller, required this.onNavigate});
+  const TopBar({
+    super.key,
+    required this.controller,
+    required this.onNavigate,
+    required this.current,
+  });
 
   final SessionController controller;
   final ValueChanged<int> onNavigate;
+
+  /// Currently visible page, so search doesn't navigate away from a page that
+  /// already searches its own content (Transcripts, API Events).
+  final int current;
 
   @override
   Widget build(BuildContext context) {
@@ -504,7 +513,11 @@ class TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _SearchField(controller: controller, onNavigate: onNavigate),
+          _SearchField(
+            controller: controller,
+            onNavigate: onNavigate,
+            current: current,
+          ),
         ],
       ),
     );
@@ -512,10 +525,15 @@ class TopBar extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.onNavigate});
+  const _SearchField({
+    required this.controller,
+    required this.onNavigate,
+    required this.current,
+  });
 
   final SessionController controller;
   final ValueChanged<int> onNavigate;
+  final int current;
 
   @override
   Widget build(BuildContext context) {
@@ -548,13 +566,17 @@ class _SearchField extends StatelessWidget {
               cursorColor: AppColors.cyan,
               onChanged: (v) {
                 controller.setSearch(v);
-                // Surface results: jump to the Transcripts page while searching.
-                if (v.trim().isNotEmpty) onNavigate(1);
+                // Surface results by jumping to Transcripts — but only from
+                // pages that don't already search their own content (1 =
+                // Transcripts, 4 = API Events).
+                if (v.trim().isNotEmpty && current != 1 && current != 4) {
+                  onNavigate(1);
+                }
               },
               decoration: const InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
-                hintText: 'Search transcript…',
+                hintText: 'Search transcripts & events…',
                 hintStyle: TextStyle(color: AppColors.textFaint, fontSize: 13),
               ),
             ),
