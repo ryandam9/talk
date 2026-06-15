@@ -301,9 +301,7 @@ class _EventTileState extends State<_EventTile> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _open
-              ? widget.color.withValues(alpha: 0.5)
-              : AppColors.border,
+          color: _open ? widget.color.withValues(alpha: 0.5) : AppColors.border,
         ),
       ),
       child: Column(
@@ -361,10 +359,7 @@ class _EventTileState extends State<_EventTile> {
                     Text(
                       _time(e.timestamp),
                       style: AppFonts.mono(
-                        const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textDim,
-                        ),
+                        const TextStyle(fontSize: 12, color: AppColors.textDim),
                       ),
                     ),
                     const SizedBox(width: 8),
