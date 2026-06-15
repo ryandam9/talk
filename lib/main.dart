@@ -63,55 +63,58 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: ListenableBuilder(
-        listenable: c,
-        builder: (context, _) {
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 900;
-              return Row(
-                children: [
-                  if (wide)
-                    Sidebar(controller: c, current: _page, onSelect: _select),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        TopBar(
-                          controller: c,
-                          onNavigate: _select,
-                          current: _page,
+      // On phones the left rail is replaced by a bottom navigation bar.
+      bottomNavigationBar: wide
+          ? null
+          : BottomNav(current: _page, onSelect: _select),
+      body: SafeArea(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: c,
+          builder: (context, _) {
+            return Row(
+              children: [
+                if (wide)
+                  Sidebar(controller: c, current: _page, onSelect: _select),
+                Expanded(
+                  child: Column(
+                    children: [
+                      TopBar(
+                        controller: c,
+                        onNavigate: _select,
+                        current: _page,
+                      ),
+                      if (c.lastError != null)
+                        ConnectionWarning(
+                          error: c.lastError!,
+                          onDismiss: c.clearError,
+                          onFix: c.lastError!.pointsToConfig
+                              ? () {
+                                  c.clearError();
+                                  _select(3);
+                                }
+                              : null,
                         ),
-                        if (c.lastError != null)
-                          ConnectionWarning(
-                            error: c.lastError!,
-                            onDismiss: c.clearError,
-                            onFix: c.lastError!.pointsToConfig
-                                ? () {
-                                    c.clearError();
-                                    _select(3);
-                                  }
-                                : null,
-                          ),
-                        Expanded(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 220),
-                            switchInCurve: Curves.easeOut,
-                            child: KeyedSubtree(
-                              key: ValueKey(_page),
-                              child: _buildPage(),
-                            ),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOut,
+                          child: KeyedSubtree(
+                            key: ValueKey(_page),
+                            child: _buildPage(),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              );
-            },
-          );
-        },
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

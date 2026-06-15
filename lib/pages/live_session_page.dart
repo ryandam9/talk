@@ -24,8 +24,16 @@ class LiveSessionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = c.isLive;
-    // The main dashboard fills the viewport — no vertical scrolling. The
-    // visualizer row and the transcript flex to share the available height.
+    return LayoutBuilder(
+      builder: (context, cons) => cons.maxWidth < 720
+          ? _compact(context, live)
+          : _wide(context, live),
+    );
+  }
+
+  /// Wide layout: fills the viewport with the visualizer + side column sharing
+  /// a row, and the transcript flexing to fill the rest (no scrolling).
+  Widget _wide(BuildContext context, bool live) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(32, 16, 32, 12),
       child: Column(
@@ -53,8 +61,6 @@ class LiveSessionPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // The transcript absorbs the remaining height so the page fills the
-          // viewport without scrolling.
           Expanded(
             child: _LiveTranscript(
               c: c,
@@ -68,7 +74,34 @@ class LiveSessionPage extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context, bool live) {
+  /// Phone layout: a single scrolling column with the cards stacked and the
+  /// transcript given a fixed height.
+  Widget _compact(BuildContext context, bool live) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      children: [
+        _header(context, live, compact: true),
+        const SizedBox(height: 14),
+        _visualizer(live),
+        const SizedBox(height: 16),
+        _telemetry(live),
+        const SizedBox(height: 16),
+        _tokenUsage(),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 360,
+          child: _LiveTranscript(
+            c: c,
+            onViewLogs: onNavigate == null ? null : () => onNavigate!(1),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _footer(live),
+      ],
+    );
+  }
+
+  Widget _header(BuildContext context, bool live, {bool compact = false}) {
     final badgeColor = c.connecting
         ? AppColors.amber
         : (live ? AppColors.green : AppColors.textFaint);
@@ -76,95 +109,110 @@ class LiveSessionPage extends StatelessWidget {
         ? 'CONNECTING'
         : (live ? 'CONNECTED' : 'OFFLINE');
     final title = live ? 'Live Session #${_idTail()}' : 'Live Session';
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: compact ? 24 : 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(height: 8),
-              Row(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PulseDot(
-                          color: badgeColor,
-                          active: c.isLive || c.connecting,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          badgeText,
-                          style: TextStyle(
-                            color: badgeColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
+                  PulseDot(color: badgeColor, active: c.isLive || c.connecting),
+                  const SizedBox(width: 6),
                   Text(
-                    live
-                        ? '${fmtDuration(c.elapsed)} elapsed'
-                        : 'No active session',
-                    style: const TextStyle(
-                      color: AppColors.textDim,
-                      fontSize: 13,
+                    badgeText,
+                    style: TextStyle(
+                      color: badgeColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 14),
+            Flexible(
+              child: Text(
+                live
+                    ? '${fmtDuration(c.elapsed)} elapsed'
+                    : 'No active session',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+              ),
+            ),
+          ],
         ),
-        if (live) ...[
-          GhostButton(
+      ],
+    );
+
+    final muteButton = live
+        ? GhostButton(
             label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
             icon: c.micMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
             active: !c.micMuted,
             onTap: c.toggleMute,
-          ),
-          const SizedBox(width: 12),
-          PrimaryButton(
+          )
+        : GhostButton(
+            label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
+            icon: Icons.mic_rounded,
+            onTap: null,
+          );
+    final primaryButton = live
+        ? PrimaryButton(
             label: 'End Session',
             icon: Icons.stop_circle_outlined,
             danger: true,
             onTap: () => c.stop(),
-          ),
-        ] else ...[
-          GhostButton(
-            label: c.micMuted ? 'Unmute Mic' : 'Mute Mic',
-            icon: Icons.mic_rounded,
-            onTap: null,
-          ),
-          const SizedBox(width: 12),
-          PrimaryButton(
+          )
+        : PrimaryButton(
             label: 'Start Session',
             icon: Icons.graphic_eq_rounded,
             onTap: c.connecting ? null : c.start,
+          );
+
+    // On phones, stack the actions under the title and let them share the
+    // width so the labels never overflow.
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          titleBlock,
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: muteButton),
+              const SizedBox(width: 12),
+              Expanded(child: primaryButton),
+            ],
           ),
         ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: titleBlock),
+        muteButton,
+        const SizedBox(width: 12),
+        primaryButton,
       ],
     );
   }
@@ -402,28 +450,49 @@ class LiveSessionPage extends StatelessWidget {
 
   Widget _footer(bool live) {
     final t = c.telemetry;
-    return Row(
-      children: [
-        Expanded(
-          child: InfoChip(label: 'Session ID', value: live ? c.sessionId : '—'),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: InfoChip(label: 'Codec', value: live ? t.codecLabel : '—'),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: InfoChip(
-            label: 'Encryption',
-            value: live ? t.srtpCipher : '—',
-            valueColor: live ? AppColors.green : AppColors.textDim,
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: InfoChip(label: 'Mic Bitrate', value: '${c.maxBitrate} kbps'),
-        ),
-      ],
+    final chips = [
+      InfoChip(label: 'Session ID', value: live ? c.sessionId : '—'),
+      InfoChip(label: 'Codec', value: live ? t.codecLabel : '—'),
+      InfoChip(
+        label: 'Encryption',
+        value: live ? t.srtpCipher : '—',
+        valueColor: live ? AppColors.green : AppColors.textDim,
+      ),
+      InfoChip(label: 'Mic Bitrate', value: '${c.maxBitrate} kbps'),
+    ];
+    return LayoutBuilder(
+      builder: (context, cons) {
+        // Two-per-row on narrow widths, a single row otherwise.
+        if (cons.maxWidth < 520) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: chips[0]),
+                  const SizedBox(width: 12),
+                  Expanded(child: chips[1]),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: chips[2]),
+                  const SizedBox(width: 12),
+                  Expanded(child: chips[3]),
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (var i = 0; i < chips.length; i++) ...[
+              if (i > 0) const SizedBox(width: 14),
+              Expanded(child: chips[i]),
+            ],
+          ],
+        );
+      },
     );
   }
 }

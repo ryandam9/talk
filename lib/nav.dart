@@ -476,6 +476,68 @@ class _StartButton extends StatelessWidget {
   }
 }
 
+/// Bottom navigation shown on narrow (phone) layouts in place of the left
+/// rail, so every page stays reachable without a sidebar.
+class BottomNav extends StatelessWidget {
+  const BottomNav({super.key, required this.current, required this.onSelect});
+
+  final int current;
+  final ValueChanged<int> onSelect;
+
+  /// Shorter labels so the selected destination never clips on a phone.
+  static String _short(String label) => switch (label) {
+    'Live Session' => 'Live',
+    'API Events' => 'Events',
+    _ => label,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    var selected = sidebarItems.indexWhere((i) => i.page == current);
+    if (selected < 0) selected = 0;
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.sidebar,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          backgroundColor: AppColors.sidebar,
+          indicatorColor: AppColors.cyan.withValues(alpha: 0.16),
+          surfaceTintColor: Colors.transparent,
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: s.contains(WidgetState.selected)
+                  ? AppColors.cyan
+                  : AppColors.textDim,
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (s) => IconThemeData(
+              size: 22,
+              color: s.contains(WidgetState.selected)
+                  ? AppColors.cyan
+                  : AppColors.textDim,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          height: 62,
+          selectedIndex: selected,
+          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+          onDestinationSelected: (i) => onSelect(sidebarItems[i].page),
+          destinations: [
+            for (final it in sidebarItems)
+              NavigationDestination(icon: Icon(it.icon), label: _short(it.label)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Top application bar: brand + transcript/event search.
 class TopBar extends StatelessWidget {
   const TopBar({
@@ -494,13 +556,15 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On phones the left rail is hidden, so expose Help here instead.
+    final narrow = MediaQuery.sizeOf(context).width < 900;
     return Container(
       height: 64,
       decoration: const BoxDecoration(
         color: AppColors.topbar,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           const Text(
@@ -512,12 +576,29 @@ class TopBar extends StatelessWidget {
               color: AppColors.text,
             ),
           ),
+          const SizedBox(width: 12),
           const Spacer(),
-          _SearchField(
-            controller: controller,
-            onNavigate: onNavigate,
-            current: current,
+          // Search takes the spare width but never grows past 280px.
+          Flexible(
+            flex: 6,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: _SearchField(
+                controller: controller,
+                onNavigate: onNavigate,
+                current: current,
+              ),
+            ),
           ),
+          if (narrow) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () => showAppHelpDialog(context),
+              icon: const Icon(Icons.help_outline_rounded, size: 20),
+              color: AppColors.textDim,
+              tooltip: 'Help',
+            ),
+          ],
         ],
       ),
     );
@@ -539,7 +620,7 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasQuery = controller.searchQuery.isNotEmpty;
     return Container(
-      width: 280,
+      width: double.infinity,
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(

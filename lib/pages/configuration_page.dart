@@ -11,11 +11,13 @@ class ConfigurationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 720;
+    final pad = compact ? 16.0 : 32.0;
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+            padding: EdgeInsets.fromLTRB(pad, compact ? 18 : 28, pad, 24),
             children: [
               _modelVoice(),
               const SizedBox(height: 24),
@@ -23,7 +25,7 @@ class ConfigurationPage extends StatelessWidget {
             ],
           ),
         ),
-        _actionBar(context),
+        _actionBar(context, compact),
       ],
     );
   }
@@ -271,37 +273,43 @@ class ConfigurationPage extends StatelessWidget {
     );
   }
 
-  Widget _actionBar(BuildContext context) {
+  Widget _actionBar(BuildContext context, bool compact) {
+    final discard = TextButton(
+      onPressed: () async {
+        await c.reloadConfig();
+        if (context.mounted) _snack(context, 'Changes discarded');
+      },
+      child: const Text(
+        'Discard Changes',
+        style: TextStyle(color: AppColors.textDim, fontSize: 14),
+      ),
+    );
+    final apply = PrimaryButton(
+      label: 'Apply Settings',
+      icon: Icons.check_rounded,
+      onTap: () async {
+        await c.saveConfig();
+        if (context.mounted) _snack(context, 'Settings applied');
+      },
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 32, vertical: 14),
       decoration: const BoxDecoration(
         color: AppColors.sidebar,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          TextButton(
-            onPressed: () async {
-              await c.reloadConfig();
-              if (context.mounted) _snack(context, 'Changes discarded');
-            },
-            child: const Text(
-              'Discard Changes',
-              style: TextStyle(color: AppColors.textDim, fontSize: 14),
+      child: compact
+          ? Row(
+              children: [
+                Expanded(child: discard),
+                const SizedBox(width: 12),
+                apply,
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [discard, const SizedBox(width: 16), apply],
             ),
-          ),
-          const SizedBox(width: 16),
-          PrimaryButton(
-            label: 'Apply Settings',
-            icon: Icons.check_rounded,
-            onTap: () async {
-              await c.saveConfig();
-              if (context.mounted) _snack(context, 'Settings applied');
-            },
-          ),
-        ],
-      ),
     );
   }
 
