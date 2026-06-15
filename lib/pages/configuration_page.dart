@@ -41,7 +41,7 @@ class ConfigurationPage extends StatelessWidget {
           const SizedBox(height: 20),
           Row(
             children: [
-              const SectionLabel('OpenAI API Token'),
+              const Flexible(child: SectionLabel('OpenAI API Token')),
               const SizedBox(width: 8),
               Text(
                 'required',
@@ -199,24 +199,38 @@ class ConfigurationPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 220,
-                child: _ParamTile(
-                  label: 'Max Mic Bitrate',
-                  value: '${c.maxBitrate} kbps',
-                  onTap: () => c.update(() {
-                    const opts = [32, 48, 64, 96, 128, 192, 256];
-                    c.maxBitrate =
-                        opts[(opts.indexOf(c.maxBitrate) + 1) % opts.length];
-                  }),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(child: _liveReadout()),
-            ],
+          LayoutBuilder(
+            builder: (context, cons) {
+              final paramTile = _ParamTile(
+                label: 'Max Mic Bitrate',
+                value: '${c.maxBitrate} kbps',
+                onTap: () => c.update(() {
+                  const opts = [32, 48, 64, 96, 128, 192, 256];
+                  c.maxBitrate =
+                      opts[(opts.indexOf(c.maxBitrate) + 1) % opts.length];
+                }),
+              );
+              // Stack vertically when there isn't room for the fixed-width tile
+              // beside the readout, so neither child gets squeezed to overflow.
+              if (cons.maxWidth < 460) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    paramTile,
+                    const SizedBox(height: 12),
+                    _liveReadout(),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 220, child: paramTile),
+                  const SizedBox(width: 16),
+                  Expanded(child: _liveReadout()),
+                ],
+              );
+            },
           ),
         ],
       ),
