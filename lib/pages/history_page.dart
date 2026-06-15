@@ -30,7 +30,9 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, cons) {
-        final compact = cons.maxWidth < 720;
+        // Use the stacked card layout whenever the wide multi-column table
+        // would be cramped (i.e. below the desktop / sidebar breakpoint).
+        final compact = cons.maxWidth < 900;
         final pad = compact ? 16.0 : 32.0;
         return ListView(
           padding: EdgeInsets.fromLTRB(pad, compact ? 18 : 28, pad, 32),

@@ -25,9 +25,13 @@ class LiveSessionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = c.isLive;
     return LayoutBuilder(
-      builder: (context, cons) => cons.maxWidth < 720
-          ? _compact(context, live)
-          : _wide(context, live),
+      builder: (context, cons) {
+        // Use the scrolling layout when the viewport is too narrow OR too short
+        // for the fixed fill-the-viewport layout (e.g. when the connection
+        // warning banner is taking space above it).
+        final useCompact = cons.maxWidth < 720 || cons.maxHeight < 760;
+        return useCompact ? _compact(context, live) : _wide(context, live);
+      },
     );
   }
 

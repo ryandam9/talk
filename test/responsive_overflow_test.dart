@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:talk/main.dart';
 import 'package:talk/pages/configuration_page.dart';
 import 'package:talk/pages/events_page.dart';
 import 'package:talk/pages/history_page.dart';
@@ -10,51 +12,65 @@ import 'package:talk/pages/logs_page.dart';
 import 'package:talk/session_controller.dart';
 import 'package:talk/theme.dart';
 
-/// Verifies the pages lay out without RenderFlex overflow at a typical phone
-/// width (~411 x 891 logical px), the size that triggered the reported errors.
+/// Layout regression tests: every page (and the whole app shell) must lay out
+/// without RenderFlex overflow across phone, tablet and desktop widths.
 void main() {
-  setUpAll(() {
-    // Don't hit the network for fonts during tests; the app's font helpers
-    // already fall back gracefully when a family can't be loaded.
+  // Representative logical sizes for the three breakpoints the app cares about
+  // (phone < 720 compact, tablet 720–899 wide-but-no-rail, desktop ≥ 900 rail).
+  const sizes = <String, Size>{
+    'phone': Size(411, 891),
+    'tablet': Size(834, 1112),
+    'desktop': Size(1366, 900),
+  };
+
+  final pages = <String, Widget Function(SessionController)>{
+    'Live Session': (c) => LiveSessionPage(c: c),
+    'Transcripts': (c) => LogsPage(c: c),
+    'History': (c) => HistoryPage(c: c),
+    'Settings': (c) => ConfigurationPage(c: c),
+    'API Events': (c) => EventsPage(c: c),
+  };
+
+  setUp(() {
+    // Keep fonts and persistence off the network / platform channels.
     GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
   });
 
-  Future<void> pumpPage(WidgetTester tester, Widget page) async {
+  Future<void> pumpAt(WidgetTester tester, Size size, Widget home) async {
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(411, 891);
+    tester.view.physicalSize = size;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme('Roboto'),
-        home: Scaffold(body: page),
-      ),
+      MaterialApp(theme: buildAppTheme('Roboto'), home: home),
     );
-    // A couple of frames — the pages have repeating animations, so we can't
-    // pumpAndSettle. Overflow asserts fire during layout regardless.
+    // Pages animate continuously, so settle isn't possible; a few frames are
+    // enough to force layout (overflow asserts fire during layout).
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('Live Session has no overflow on a phone', (tester) async {
-    await pumpPage(tester, LiveSessionPage(c: SessionController()));
-  });
+  for (final sizeEntry in sizes.entries) {
+    final sizeName = sizeEntry.key;
+    final size = sizeEntry.value;
 
-  testWidgets('Transcripts has no overflow on a phone', (tester) async {
-    await pumpPage(tester, LogsPage(c: SessionController()));
-  });
+    group('$sizeName (${size.width.toInt()}x${size.height.toInt()})', () {
+      for (final pageEntry in pages.entries) {
+        testWidgets('${pageEntry.key} has no overflow', (tester) async {
+          await pumpAt(
+            tester,
+            size,
+            Scaffold(body: pageEntry.value(SessionController())),
+          );
+        });
+      }
 
-  testWidgets('History has no overflow on a phone', (tester) async {
-    await pumpPage(tester, HistoryPage(c: SessionController()));
-  });
-
-  testWidgets('Settings has no overflow on a phone', (tester) async {
-    await pumpPage(tester, ConfigurationPage(c: SessionController()));
-  });
-
-  testWidgets('API Events has no overflow on a phone', (tester) async {
-    await pumpPage(tester, EventsPage(c: SessionController()));
-  });
+      testWidgets('full app shell has no overflow', (tester) async {
+        await pumpAt(tester, size, AppShell(controller: SessionController()));
+      });
+    });
+  }
 }
