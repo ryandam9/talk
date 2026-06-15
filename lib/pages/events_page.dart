@@ -47,16 +47,19 @@ class _EventsPageState extends State<EventsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final q = _filter.trim().toLowerCase();
-    final events = q.isEmpty
+    // Match against both the page's own filter field and the global top-bar
+    // search, so events are searchable either way.
+    final terms = <String>[
+      _filter.trim().toLowerCase(),
+      c.searchQuery.trim().toLowerCase(),
+    ].where((t) => t.isNotEmpty).toList();
+    final events = terms.isEmpty
         ? c.events
-        : c.events
-              .where(
-                (e) =>
-                    e.type.toLowerCase().contains(q) ||
-                    e.body.toLowerCase().contains(q),
-              )
-              .toList();
+        : c.events.where((e) {
+            final hay = '${e.type}\n${e.body}'.toLowerCase();
+            return terms.every(hay.contains);
+          }).toList();
+    final queryLabel = terms.join(' ');
 
     return Column(
       children: [
@@ -76,7 +79,7 @@ class _EventsPageState extends State<EventsPage> {
           child: c.events.isEmpty
               ? _emptyState()
               : events.isEmpty
-              ? _noMatches()
+              ? _noMatches(queryLabel)
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
                   itemCount: events.length,
@@ -88,9 +91,7 @@ class _EventsPageState extends State<EventsPage> {
                       // newer events are prepended to the list.
                       key: ObjectKey(e),
                       entry: e,
-                      // Sequence number counted from the oldest event so it
-                      // reads naturally even though the list is newest-first.
-                      seq: c.events.length - c.events.indexOf(e),
+                      seq: e.seq,
                       color: colorFor(e.type),
                     );
                   },
@@ -249,7 +250,7 @@ class _EventsPageState extends State<EventsPage> {
     );
   }
 
-  Widget _noMatches() {
+  Widget _noMatches(String query) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -261,7 +262,7 @@ class _EventsPageState extends State<EventsPage> {
           ),
           const SizedBox(height: 14),
           Text(
-            'No events match "${_filter.trim()}".',
+            'No events match "$query".',
             style: const TextStyle(color: AppColors.textDim, fontSize: 14),
           ),
         ],
@@ -328,7 +329,21 @@ class _EventTileState extends State<_EventTile> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Flexible(
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        '#${widget.seq}',
+                        style: AppFonts.mono(
+                          const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textFaint,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
                       child: Text(
                         e.type.isEmpty ? '(untyped event)' : e.type,
                         overflow: TextOverflow.ellipsis,
@@ -342,7 +357,6 @@ class _EventTileState extends State<_EventTile> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Spacer(),
                     Text(
                       _time(e.timestamp),
                       style: AppFonts.mono(
@@ -374,12 +388,13 @@ class _EventTileState extends State<_EventTile> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        '#${widget.seq}',
-                        style: const TextStyle(
+                      const Text(
+                        'JSON PAYLOAD',
+                        style: TextStyle(
                           color: AppColors.textFaint,
-                          fontSize: 11.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
                         ),
                       ),
                       const Spacer(),
@@ -453,12 +468,31 @@ class _EventTileState extends State<_EventTile> {
     );
   }
 
-  /// Pulls a HH:MM:SS label out of the stored ISO-8601 UTC timestamp, falling
-  /// back to the raw string if it can't be parsed.
+  /// Converts the stored ISO-8601 UTC timestamp into Melbourne local time
+  /// (AEST/AEDT), falling back to the raw string if it can't be parsed.
   String _time(String iso) {
-    final t = DateTime.tryParse(iso);
-    if (t == null) return iso;
+    final utc = DateTime.tryParse(iso)?.toUtc();
+    if (utc == null) return iso;
+    final dst = _melbourneDst(utc);
+    final local = utc.add(Duration(hours: dst ? 11 : 10));
     String two(int x) => x.toString().padLeft(2, '0');
-    return '${two(t.hour)}:${two(t.minute)}:${two(t.second)} UTC';
+    return '${two(local.hour)}:${two(local.minute)}:${two(local.second)} '
+        '${dst ? 'AEDT' : 'AEST'}';
+  }
+
+  /// Day-of-month of the first Sunday in [month] of [year] (UTC calendar).
+  static int _firstSunday(int year, int month) {
+    final first = DateTime.utc(year, month, 1);
+    return 1 + ((7 - first.weekday) % 7); // weekday: Mon=1 … Sun=7
+  }
+
+  /// Whether Melbourne observes daylight saving (AEDT, UTC+11) at [utc].
+  /// DST runs from the first Sunday of October to the first Sunday of April.
+  static bool _melbourneDst(DateTime utc) {
+    final m = utc.month;
+    if (m > 4 && m < 10) return false; // May–Sep: standard time (AEST)
+    if (m < 4 || m > 10) return true; // Nov–Mar: daylight time (AEDT)
+    if (m == 4) return utc.day < _firstSunday(utc.year, 4);
+    return utc.day >= _firstSunday(utc.year, 10);
   }
 }

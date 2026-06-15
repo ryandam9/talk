@@ -55,10 +55,14 @@ class TranscriptEntry {
 
 /// A raw realtime event captured from the data channel.
 class EventEntry {
-  EventEntry(this.timestamp, this.body, {this.type = ''});
+  EventEntry(this.timestamp, this.body, {this.type = '', this.seq = 0});
   final String timestamp;
   final String body;
   final String type;
+
+  /// Monotonic per-session sequence number (1-based), stable even as older
+  /// events are trimmed from the in-memory buffer.
+  final int seq;
 }
 
 enum SessionStatus { completed, failed, archived }
