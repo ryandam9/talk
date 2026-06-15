@@ -268,7 +268,7 @@ class SessionController extends ChangeNotifier {
       lastError = const SessionError(
         SessionErrorKind.auth,
         'API token required',
-        'Add your OpenAI API token in Settings to start a session.',
+        'Add your Talk API token in Settings to start a session.',
       );
       statusKind = StatusKind.error;
       statusText = lastError!.title;
@@ -359,7 +359,7 @@ class SessionController extends ChangeNotifier {
         return SessionError(
           SessionErrorKind.auth,
           'Authentication failed',
-          'Your OpenAI API key is invalid or revoked. Check it in '
+          'Your Talk API key is invalid or revoked. Check it in '
               'Settings.\n\n$msg',
         );
       }
@@ -381,7 +381,7 @@ class SessionController extends ChangeNotifier {
           return SessionError(
             SessionErrorKind.quota,
             'Insufficient credits',
-            'Your OpenAI account is out of credits or quota. Add billing to '
+            'Your Talk account is out of credits or quota. Add billing to '
                 'your account, then try again.\n\n$msg',
           );
         }
@@ -395,8 +395,8 @@ class SessionController extends ChangeNotifier {
       if (err.statusCode >= 500) {
         return SessionError(
           SessionErrorKind.server,
-          'OpenAI service error',
-          'OpenAI returned a server error (${err.statusCode}). Try again '
+          'Talk service error',
+          'Talk returned a server error (${err.statusCode}). Try again '
               'shortly.\n\n$msg',
         );
       }
@@ -424,7 +424,7 @@ class SessionController extends ChangeNotifier {
       return const SessionError(
         SessionErrorKind.network,
         'Network error',
-        'Could not reach OpenAI. Check your internet connection and try '
+        'Could not reach Talk. Check your internet connection and try '
             'again.',
       );
     }

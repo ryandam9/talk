@@ -204,7 +204,7 @@ class _HelpDialog extends StatelessWidget {
                     children: [
                       const Text(
                         'Talk is a dashboard for real-time voice conversations '
-                        'with OpenAI’s Realtime models over a direct WebRTC '
+                        'with Talk’s Realtime models over a direct WebRTC '
                         'connection. Press Start to stream your microphone to '
                         'the model and hear its spoken replies, with a live '
                         'transcript, engine telemetry and per-session token '
@@ -224,9 +224,9 @@ class _HelpDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _item(
-                        'OpenAI API Token',
+                        'Talk API Token',
                         'Your secret key (sk-…). Sent directly from this device '
-                            'to OpenAI and stored locally — never to any other '
+                            'to Talk and stored locally — never to any other '
                             'server.',
                       ),
                       _item(

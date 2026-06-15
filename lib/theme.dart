@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'fonts.dart';
 
-/// Centralised design tokens for the OpenAI WebRTC Manager dashboard.
+/// Centralised design tokens for the Talk dashboard.
 class AppColors {
   // Backgrounds.
   static const bg = Color(0xFF080A0F); // app canvas
@@ -72,6 +72,14 @@ ThemeData buildAppTheme(String fontName) {
         border: Border.all(color: AppColors.border),
       ),
       textStyle: const TextStyle(color: AppColors.text, fontSize: 12),
+    ),
+    // Snackbars sit on the dark surface colour, so force light content text
+    // (the Material default is dark and was nearly invisible).
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: AppColors.surfaceAlt,
+      contentTextStyle: TextStyle(color: AppColors.text, fontSize: 13.5),
+      actionTextColor: AppColors.cyan,
+      behavior: SnackBarBehavior.floating,
     ),
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStatePropertyAll(

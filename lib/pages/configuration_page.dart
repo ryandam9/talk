@@ -43,7 +43,7 @@ class ConfigurationPage extends StatelessWidget {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Flexible(child: SectionLabel('OpenAI API Token')),
+              const Flexible(child: SectionLabel('Talk API Token')),
               const SizedBox(width: 8),
               Text(
                 'required',
@@ -59,7 +59,7 @@ class ConfigurationPage extends StatelessWidget {
           _TokenField(controller: c.tokenController),
           const SizedBox(height: 6),
           const Text(
-            'Sent directly to OpenAI from this device and stored locally.',
+            'Sent directly to Talk from this device and stored locally.',
             style: TextStyle(
               color: AppColors.textDim,
               fontSize: 12.5,
