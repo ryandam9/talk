@@ -118,10 +118,229 @@ class Sidebar extends StatelessWidget {
           _SidebarTile(
             item: const NavItem(Icons.help_outline_rounded, 'Help', -1),
             active: false,
-            onTap: () {},
+            onTap: () => showAppHelpDialog(context),
             dense: true,
           ),
           const SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows the "About Talk" help popup explaining the app and every setting.
+Future<void> showAppHelpDialog(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => const _HelpDialog(),
+  );
+}
+
+class _HelpDialog extends StatelessWidget {
+  const _HelpDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 680),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.accentGradient,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.psychology_rounded,
+                      color: Color(0xFF06222A),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'About Talk',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    color: AppColors.textDim,
+                    splashRadius: 18,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Talk is a dashboard for real-time voice conversations '
+                        'with OpenAI’s Realtime models over a direct WebRTC '
+                        'connection. Press Start to stream your microphone to '
+                        'the model and hear its spoken replies, with a live '
+                        'transcript, engine telemetry and per-session token '
+                        'costs. Everything runs from your device — your API key '
+                        'and history are stored locally.',
+                        style: TextStyle(
+                          color: AppColors.textDim,
+                          fontSize: 13.5,
+                          height: 1.55,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      _section(
+                        Icons.tune_rounded,
+                        'AI Model & Voice',
+                        AppColors.cyan,
+                      ),
+                      const SizedBox(height: 12),
+                      _item(
+                        'OpenAI API Token',
+                        'Your secret key (sk-…). Sent directly from this device '
+                            'to OpenAI and stored locally — never to any other '
+                            'server.',
+                      ),
+                      _item(
+                        'Voice',
+                        'The synthesized voice the model speaks its replies in.',
+                      ),
+                      _item(
+                        'Model',
+                        'The Realtime model that powers the live conversation.',
+                      ),
+                      _item(
+                        'Interface Font',
+                        'Typeface used across the entire dashboard.',
+                      ),
+                      _item(
+                        'Transcribe Model',
+                        'Model used to transcribe your speech into the live '
+                            'transcript.',
+                      ),
+                      _item(
+                        'Session Context',
+                        'Background information or instructions handed to the '
+                            'model at the start of every session.',
+                      ),
+                      const SizedBox(height: 14),
+                      _section(
+                        Icons.dns_rounded,
+                        'Connection',
+                        AppColors.violet,
+                      ),
+                      const SizedBox(height: 12),
+                      _item(
+                        'STUN / TURN server',
+                        'ICE server passed to the WebRTC peer connection. STUN '
+                            'discovers your network path; TURN relays audio when '
+                            'a direct connection isn’t possible.',
+                      ),
+                      _item(
+                        'TURN Username & Credential',
+                        'Credentials for your TURN server, if it requires '
+                            'authentication.',
+                      ),
+                      _item(
+                        'Mic Sensitivity',
+                        'Tunes server voice-activity detection — how readily '
+                            'incoming audio is treated as speech. Lower it for '
+                            'noisy rooms, raise it if soft speech is missed.',
+                      ),
+                      _item(
+                        'Max Mic Bitrate',
+                        'Upper bound on the Opus encoding bitrate for your '
+                            'microphone audio.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: PrimaryButton(
+                  label: 'Got it',
+                  icon: Icons.check_rounded,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _section(IconData icon, String title, Color color) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 15, color: color),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          title.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: AppColors.text,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Widget _item(String name, String desc) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, left: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            desc,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textDim,
+              height: 1.45,
+            ),
+          ),
         ],
       ),
     );

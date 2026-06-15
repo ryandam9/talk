@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../fonts.dart';
@@ -471,15 +473,24 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'REAL-TIME TRANSCRIPT',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppColors.textDim,
-                ),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'REAL-TIME TRANSCRIPT',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: AppColors.textDim,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  _TranscriptClock(),
+                ],
               ),
               const Spacer(),
               if (widget.onViewLogs != null)
@@ -540,41 +551,51 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
 
   Widget _line(TranscriptEntry e) {
     final isUser = e.isUser;
+    final accent = isUser ? AppColors.cyan : AppColors.violet;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
           width: 64,
-          child: Text(
-            _hms(e.time),
-            style: AppFonts.mono(
-              TextStyle(
-                fontSize: 12,
-                color: isUser ? AppColors.textDim : AppColors.violet,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              _hms(e.time),
+              style: AppFonts.mono(
+                TextStyle(
+                  fontSize: 12,
+                  color: isUser ? AppColors.textDim : AppColors.violet,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(
+            // A person for the speaker, a robot for the assistant.
+            isUser ? Icons.person_rounded : Icons.smart_toy_rounded,
+            size: 16,
+            color: accent,
+          ),
+        ),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              style: const TextStyle(fontSize: 14.5, height: 1.5),
-              children: [
-                TextSpan(
-                  text: isUser ? 'User: ' : 'Assistant: ',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: '"${e.text}"',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                  ),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '"${e.text}"',
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.5,
+                color: isUser ? AppColors.textDim : AppColors.text,
+              ),
             ),
           ),
         ),
@@ -584,4 +605,73 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
 
   String _hms(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+}
+
+/// Live ticking date + time shown in the transcript header. The date is set a
+/// little larger than the time so it reads as the heading of the two.
+class _TranscriptClock extends StatefulWidget {
+  const _TranscriptClock();
+
+  @override
+  State<_TranscriptClock> createState() => _TranscriptClockState();
+}
+
+class _TranscriptClockState extends State<_TranscriptClock> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _now;
+    String two(int x) => x.toString().padLeft(2, '0');
+    final date = '${_months[d.month - 1]} ${d.day}, ${d.year}';
+    final time = '${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: date,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
+            ),
+          ),
+          TextSpan(
+            text: '   ·   $time',
+            style: const TextStyle(fontSize: 12, color: AppColors.textDim),
+          ),
+        ],
+      ),
+    );
+  }
 }

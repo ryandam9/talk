@@ -121,7 +121,13 @@ class HistoryPage extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 18),
-          _pagination(),
+          Row(
+            children: [
+              _pagination(),
+              const Spacer(),
+              const _ApproxCostNote(),
+            ],
+          ),
         ],
       ),
     );
@@ -131,15 +137,15 @@ class HistoryPage extends StatelessWidget {
     const style = AppText.label;
     return Row(
       children: const [
-        Expanded(flex: 22, child: Text('DATE & TIME', style: style)),
-        Expanded(flex: 14, child: Text('DURATION', style: style)),
+        Expanded(flex: 20, child: Text('DATE & TIME', style: style)),
+        Expanded(flex: 12, child: Text('DURATION', style: style)),
         Expanded(
-          flex: 26,
+          flex: 34,
           child: Text('TOKEN BREAKDOWN & COSTS', style: style),
         ),
-        Expanded(flex: 16, child: Text('STATUS', style: style)),
+        Expanded(flex: 14, child: Text('STATUS', style: style)),
         Expanded(
-          flex: 12,
+          flex: 10,
           child: Text('ACTIONS', style: style, textAlign: TextAlign.right),
         ),
       ],
@@ -156,7 +162,7 @@ class HistoryPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 22,
+          flex: 20,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -179,22 +185,22 @@ class HistoryPage extends StatelessWidget {
           ),
         ),
         Expanded(
-          flex: 14,
+          flex: 12,
           child: Text(
             _dur(r.duration),
             style: AppFonts.mono(const TextStyle(fontSize: 13.5)),
           ),
         ),
-        Expanded(flex: 26, child: _tokenBreakdown(r)),
+        Expanded(flex: 34, child: _tokenBreakdown(r)),
         Expanded(
-          flex: 16,
+          flex: 14,
           child: Align(
             alignment: Alignment.centerLeft,
             child: StatusBadge(label: statusLabel, color: statusColor),
           ),
         ),
         Expanded(
-          flex: 12,
+          flex: 10,
           child: Align(
             alignment: Alignment.centerRight,
             child: IconButton(
@@ -224,7 +230,12 @@ class HistoryPage extends StatelessWidget {
           for (final (k, v, c) in rows)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text('$k: $v', style: TextStyle(fontSize: 12.5, color: c)),
+              child: Text(
+                '$k: $v',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: c),
+              ),
             ),
         ],
       );
@@ -234,18 +245,18 @@ class HistoryPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 90,
+          width: 122,
           child: col('INPUT', [
-            ('A', fmtCompact(r.stats.audioInputTokens), AppColors.cyan),
-            ('T', fmtCompact(r.stats.textInputTokens), AppColors.cyan),
-            ('C', fmtCompact(r.stats.cachedInputTokens), AppColors.textDim),
+            ('Audio', fmtCompact(r.stats.audioInputTokens), AppColors.cyan),
+            ('Text', fmtCompact(r.stats.textInputTokens), AppColors.cyan),
+            ('Cached', fmtCompact(r.stats.cachedInputTokens), AppColors.textDim),
           ]),
         ),
         SizedBox(
-          width: 80,
+          width: 108,
           child: col('OUTPUT', [
-            ('A', fmtCompact(r.stats.audioOutputTokens), AppColors.text),
-            ('T', fmtCompact(r.stats.textOutputTokens), AppColors.text),
+            ('Audio', fmtCompact(r.stats.audioOutputTokens), AppColors.text),
+            ('Text', fmtCompact(r.stats.textOutputTokens), AppColors.text),
           ]),
         ),
         const SizedBox(width: 8),
@@ -478,6 +489,8 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
               ),
               const SizedBox(height: 16),
               _tokens(r),
+              const SizedBox(height: 10),
+              const _ApproxCostNote(),
               const Divider(color: AppColors.border, height: 32),
               const SectionLabel('Transcript'),
               const SizedBox(height: 10),
@@ -580,39 +593,50 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
 
   Widget _line(TranscriptEntry e) {
     final isUser = e.isUser;
+    final accent = isUser ? AppColors.cyan : AppColors.violet;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 58,
-          child: Text(
-            '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
-            style: AppFonts.mono(
-              TextStyle(
-                fontSize: 12,
-                color: isUser ? AppColors.textDim : AppColors.violet,
+          width: 44,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              '${e.time.hour.toString().padLeft(2, '0')}:${e.time.minute.toString().padLeft(2, '0')}',
+              style: AppFonts.mono(
+                TextStyle(
+                  fontSize: 12,
+                  color: isUser ? AppColors.textDim : AppColors.violet,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            isUser ? Icons.person_rounded : Icons.smart_toy_rounded,
+            size: 15,
+            color: accent,
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              style: const TextStyle(fontSize: 14, height: 1.45),
-              children: [
-                TextSpan(
-                  text: isUser ? 'User: ' : 'Assistant: ',
-                  style: TextStyle(
-                    color: isUser ? AppColors.textDim : AppColors.text,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: e.text,
-                  style: const TextStyle(color: AppColors.text),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              e.text,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.45,
+                color: isUser ? AppColors.textDim : AppColors.text,
+              ),
             ),
           ),
         ),
@@ -642,4 +666,31 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
 
   static String _cap(String s) =>
       s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+}
+
+/// Small italic note clarifying that all displayed costs are estimates derived
+/// from token counts and published prices, not billed amounts.
+class _ApproxCostNote extends StatelessWidget {
+  const _ApproxCostNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: const [
+        Icon(Icons.info_outline_rounded, size: 13, color: AppColors.textFaint),
+        SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Costs are approximate estimates, not exact billed amounts.',
+            style: TextStyle(
+              color: AppColors.textFaint,
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
