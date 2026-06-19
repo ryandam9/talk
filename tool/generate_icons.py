@@ -166,17 +166,89 @@ def _save(master, rel_path, px):
     print(f"  {rel_path}  ({px}px)")
 
 
+ANDROID_DENSITIES = (
+    ("mdpi", 48, 108),
+    ("hdpi", 72, 162),
+    ("xhdpi", 96, 216),
+    ("xxhdpi", 144, 324),
+    ("xxxhdpi", 192, 432),
+)
+
+
+def _android_foreground(master, px, scale=0.86, lo=12, hi=80):
+    """Glyph-only foreground for the Android adaptive icon.
+
+    Keys the (near-black) background out of the artwork by luminance so only
+    the glowing ring / waveform remain, then centers it inside a transparent
+    108dp-equivalent canvas within the adaptive-icon safe zone.
+    """
+    gray = master.convert("L")
+    alpha = gray.point(
+        lambda v: 0 if v <= lo else (255 if v >= hi else int((v - lo) / (hi - lo) * 255))
+    )
+    glyph = master.convert("RGBA")
+    glyph.putalpha(alpha)
+
+    canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+    s = int(px * scale)
+    g = glyph.resize((s, s), Image.LANCZOS)
+    canvas.paste(g, ((px - s) // 2, (px - s) // 2), g)
+    return canvas
+
+
+def _generate_android_adaptive(master):
+    """Adaptive icon = solid black background layer + glyph foreground.
+
+    This is what makes the launcher fill the whole icon shape with black
+    (instead of wrapping the legacy square in a white plate) and float the
+    glyph on top — the Huddle-style layout.
+    """
+    print("Android adaptive icon:")
+    for folder, _, fg_px in ANDROID_DENSITIES:
+        rel = f"android/app/src/main/res/mipmap-{folder}/ic_launcher_foreground.png"
+        p = os.path.join(ROOT, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        _android_foreground(master, fg_px).save(p)
+        print(f"  {rel}  ({fg_px}px)")
+
+    colors = os.path.join(ROOT, "android/app/src/main/res/values/colors.xml")
+    with open(colors, "w") as f:
+        f.write(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            "<resources>\n"
+            '    <color name="ic_launcher_background">#000000</color>\n'
+            "</resources>\n"
+        )
+    print("  android/app/src/main/res/values/colors.xml")
+
+    anydpi = os.path.join(ROOT, "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+    os.makedirs(os.path.dirname(anydpi), exist_ok=True)
+    adaptive = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@color/ic_launcher_background" />\n'
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+        "</adaptive-icon>\n"
+    )
+    with open(anydpi, "w") as f:
+        f.write(adaptive)
+    print("  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+    # round-mask launchers reuse the same adaptive definition
+    anydpi_round = os.path.join(
+        ROOT, "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"
+    )
+    with open(anydpi_round, "w") as f:
+        f.write(adaptive)
+    print("  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml")
+
+
 def generate(master):
-    # Android mipmaps
+    # Android legacy bitmaps (used on pre-Android 8 only)
     print("Android:")
-    for folder, px in (
-        ("mdpi", 48),
-        ("hdpi", 72),
-        ("xhdpi", 96),
-        ("xxhdpi", 144),
-        ("xxxhdpi", 192),
-    ):
+    for folder, px, _ in ANDROID_DENSITIES:
         _save(master, f"android/app/src/main/res/mipmap-{folder}/ic_launcher.png", px)
+
+    _generate_android_adaptive(master)
 
     # iOS (opaque, no alpha)
     print("iOS:")
