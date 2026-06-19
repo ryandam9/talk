@@ -60,12 +60,16 @@ jobs:
       - name: Build APK (release)
         run: flutter build apk --release
 
+      # Don't fail the build if Actions storage quota is exhausted — the APK
+      # has already built successfully at this point.
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: talk-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 7
 
   build-linux:
     name: Build Linux bundle
@@ -99,9 +103,13 @@ jobs:
       - name: Package bundle
         run: tar -czf talk-linux-x64.tar.gz -C build/linux/x64/release/bundle .
 
+      # Don't fail the build if Actions storage quota is exhausted — the bundle
+      # has already built successfully at this point.
       - name: Upload Linux bundle
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: talk-linux-x64
           path: talk-linux-x64.tar.gz
           if-no-files-found: error
+          retention-days: 7
