@@ -306,8 +306,10 @@ class PrimaryButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: Ink(
             decoration: BoxDecoration(
-              gradient: danger ? null : AppColors.accentGradient,
-              color: danger ? AppColors.red.withValues(alpha: 0.16) : null,
+              // Buttons use a single solid accent fill (no gradient).
+              color: danger
+                  ? AppColors.red.withValues(alpha: 0.16)
+                  : AppColors.cyan,
               borderRadius: BorderRadius.circular(10),
               border: danger
                   ? Border.all(color: AppColors.red.withValues(alpha: 0.5))

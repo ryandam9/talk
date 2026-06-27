@@ -113,3 +113,44 @@ jobs:
           path: talk-linux-x64.tar.gz
           if-no-files-found: error
           retention-days: 7
+
+  build-macos:
+    name: Build macOS app
+    runs-on: macos-latest
+    needs: analyze-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Enable macOS desktop
+        run: flutter config --enable-macos-desktop
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Builds the sandboxed .app. Microphone + network entitlements live in
+      # macos/Runner/*.entitlements; the build is signed with the local
+      # ad-hoc/dev identity (supply your own for distribution).
+      - name: Build macOS (release)
+        run: flutter build macos --release
+
+      - name: Package app
+        run: |
+          cd build/macos/Build/Products/Release
+          zip -ry "$GITHUB_WORKSPACE/talk-macos.zip" Talk.app
+
+      # Don't fail the build if Actions storage quota is exhausted — the app
+      # has already built successfully at this point.
+      - name: Upload macOS app
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: talk-macos
+          path: talk-macos.zip
+          if-no-files-found: error
+          retention-days: 7
