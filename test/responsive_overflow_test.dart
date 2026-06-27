@@ -44,7 +44,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(theme: buildAppTheme('Roboto'), home: home),
+      MaterialApp(
+        theme: buildAppTheme(
+          AppThemes.resolve('talk', AppearanceMode.dark, Brightness.dark),
+          'Roboto',
+        ),
+        home: home,
+      ),
     );
     // Pages animate continuously, so settle isn't possible; a few frames are
     // enough to force layout (overflow asserts fire during layout).

@@ -13,33 +13,73 @@ import 'widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.bg,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
-
   runApp(TalkApp(controller: SessionController()));
 }
 
-class TalkApp extends StatelessWidget {
+class TalkApp extends StatefulWidget {
   const TalkApp({super.key, required this.controller});
 
   final SessionController controller;
 
   @override
+  State<TalkApp> createState() => _TalkAppState();
+}
+
+class _TalkAppState extends State<TalkApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Re-resolve when the OS switches light/dark while the user is on "System".
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
+    final platformBrightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
     return ValueListenableBuilder<String>(
-      valueListenable: controller.font,
+      valueListenable: widget.controller.font,
       builder: (context, fontName, _) {
-        return MaterialApp(
-          title: 'Talk',
-          debugShowCheckedModeBanner: false,
-          theme: buildAppTheme(fontName),
-          home: AppShell(controller: controller),
+        return ValueListenableBuilder<AppearanceState>(
+          valueListenable: widget.controller.appearance,
+          builder: (context, appearance, _) {
+            final palette = AppThemes.resolve(
+              appearance.themeId,
+              appearance.mode,
+              platformBrightness,
+            );
+            // Every widget reads colours through AppColors, so point it at the
+            // resolved palette before the tree below is (re)built.
+            AppColors.active = palette;
+            final dark = palette.brightness == Brightness.dark;
+            SystemChrome.setSystemUIOverlayStyle(
+              SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                systemNavigationBarColor: palette.bg,
+                systemNavigationBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+            );
+            return MaterialApp(
+              title: 'Talk',
+              debugShowCheckedModeBanner: false,
+              theme: buildAppTheme(palette, fontName),
+              home: AppShell(controller: widget.controller),
+            );
+          },
         );
       },
     );

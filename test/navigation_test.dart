@@ -26,7 +26,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme('Roboto'),
+        theme: buildAppTheme(
+          AppThemes.resolve('talk', AppearanceMode.dark, Brightness.dark),
+          'Roboto',
+        ),
         home: AppShell(controller: SessionController()),
       ),
     );

@@ -70,12 +70,12 @@ class LogsPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, size: 16, color: AppColors.cyan),
+          Icon(Icons.search_rounded, size: 16, color: AppColors.cyan),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '$count result${count == 1 ? '' : 's'} for "${c.searchQuery.trim()}"',
-              style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+              style: TextStyle(color: AppColors.textDim, fontSize: 13),
             ),
           ),
           GestureDetector(
@@ -83,7 +83,7 @@ class LogsPage extends StatelessWidget {
               c.searchController.clear();
               c.setSearch('');
             },
-            child: const Text(
+            child: Text(
               'Clear',
               style: TextStyle(
                 color: AppColors.cyan,
@@ -111,7 +111,7 @@ class LogsPage extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               'No transcript lines match "$query".',
-              style: const TextStyle(color: AppColors.textDim, fontSize: 14),
+              style: TextStyle(color: AppColors.textDim, fontSize: 14),
             ),
           ],
         ),
@@ -136,7 +136,7 @@ class LogsPage extends StatelessWidget {
       spans.add(
         TextSpan(
           text: text.substring(idx, idx + q.length),
-          style: const TextStyle(
+          style: TextStyle(
             backgroundColor: Color(0x552DD6E0),
             color: AppColors.text,
             fontWeight: FontWeight.w700,
@@ -165,7 +165,7 @@ class LogsPage extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Start a session and your spoken words and the model’s '
               'replies will appear here in real time.',
               textAlign: TextAlign.center,
@@ -213,7 +213,7 @@ class LogsPage extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_rounded,
                   size: 13,
                   color: AppColors.textDim,
@@ -221,28 +221,18 @@ class LogsPage extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   _dateLabel(),
-                  style: const TextStyle(
-                    color: AppColors.textDim,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textDim, fontSize: 13),
                 ),
               ],
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.timer_outlined,
-                  size: 13,
-                  color: AppColors.textDim,
-                ),
+                Icon(Icons.timer_outlined, size: 13, color: AppColors.textDim),
                 const SizedBox(width: 6),
                 Text(
                   'Duration: ${fmtDuration(dur)}',
-                  style: const TextStyle(
-                    color: AppColors.textDim,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textDim, fontSize: 13),
                 ),
               ],
             ),
@@ -353,7 +343,7 @@ class LogsPage extends StatelessWidget {
           children: [
             _avatar(),
             const SizedBox(width: 12),
-            const Text(
+            Text(
               'TALK ASSISTANT',
               style: TextStyle(
                 fontSize: 12,
@@ -365,7 +355,7 @@ class LogsPage extends StatelessWidget {
             const Spacer(),
             Text(
               fmtClock(e.time),
-              style: const TextStyle(color: AppColors.textDim, fontSize: 12),
+              style: TextStyle(color: AppColors.textDim, fontSize: 12),
             ),
           ],
         ),
@@ -405,7 +395,7 @@ class LogsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(left: 44),
           child: Row(
             children: [
@@ -482,7 +472,7 @@ class LogsPage extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 '${c.telemetry.packetLoss.toStringAsFixed(2)}% loss',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textDim,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -497,7 +487,7 @@ class LogsPage extends StatelessWidget {
               value: (value / 100).clamp(0.0, 1.0),
               minHeight: 4,
               backgroundColor: AppColors.surfaceAlt,
-              valueColor: const AlwaysStoppedAnimation(AppColors.cyan),
+              valueColor: AlwaysStoppedAnimation(AppColors.cyan),
             ),
           ),
         ],
@@ -519,7 +509,7 @@ class LogsPage extends StatelessWidget {
             children: [
               Text(
                 '${jitter}ms',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 38,
                   fontWeight: FontWeight.w800,
                   color: AppColors.violet,
@@ -527,7 +517,7 @@ class LogsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
+              Text(
                 'Avg Jitter',
                 style: TextStyle(color: AppColors.textDim, fontSize: 13),
               ),
@@ -589,7 +579,7 @@ class LogsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 20),
-              const Icon(Icons.mic_rounded, size: 20, color: AppColors.textDim),
+              Icon(Icons.mic_rounded, size: 20, color: AppColors.textDim),
               const SizedBox(width: 12),
               SizedBox(
                 width: 56,
@@ -608,7 +598,7 @@ class LogsPage extends StatelessWidget {
                 enabled: c.isLive,
                 onSubmitted: (_) => c.sendTypedMessage(),
                 textInputAction: TextInputAction.send,
-                style: const TextStyle(fontSize: 14, color: AppColors.text),
+                style: TextStyle(fontSize: 14, color: AppColors.text),
                 cursorColor: AppColors.cyan,
                 decoration: InputDecoration(
                   isCollapsed: true,
@@ -616,7 +606,7 @@ class LogsPage extends StatelessWidget {
                   hintText: c.isLive
                       ? 'Type a message or just keep speaking…'
                       : 'Start a session to send a message…',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     color: AppColors.textFaint,
                     fontSize: 14,
                   ),
@@ -625,7 +615,7 @@ class LogsPage extends StatelessWidget {
             ),
             if (!compact) ...[
               const SizedBox(width: 12),
-              const Icon(
+              Icon(
                 Icons.attach_file_rounded,
                 size: 20,
                 color: AppColors.textDim,

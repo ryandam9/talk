@@ -12,6 +12,7 @@ import 'history_store.dart';
 import 'models.dart';
 import 'pricing.dart';
 import 'realtime_session.dart';
+import 'theme.dart';
 
 enum StatusKind { none, info, success, error }
 
@@ -55,6 +56,34 @@ class SessionController extends ChangeNotifier {
     SharedPreferences.getInstance().then(
       (p) => p.setString(_kFont, font.value),
     );
+  }
+
+  // Appearance: the selected colour theme and light/dark mode. Kept in a single
+  // ValueNotifier so only the MaterialApp theme rebuilds when either changes,
+  // not the whole UI on every session tick.
+  String themeId = AppThemes.defaultId;
+  AppearanceMode appearanceMode = AppearanceMode.dark;
+  final ValueNotifier<AppearanceState> appearance = ValueNotifier(
+    const AppearanceState(AppThemes.defaultId, AppearanceMode.dark),
+  );
+
+  void setTheme(String id) {
+    if (!AppThemes.exists(id) || id == themeId) return;
+    themeId = id;
+    _emitAppearance();
+    SharedPreferences.getInstance().then((p) => p.setString(_kThemeId, id));
+  }
+
+  void setAppearanceMode(AppearanceMode mode) {
+    if (mode == appearanceMode) return;
+    appearanceMode = mode;
+    _emitAppearance();
+    SharedPreferences.getInstance().then((p) => p.setString(_kMode, mode.name));
+  }
+
+  void _emitAppearance() {
+    appearance.value = AppearanceState(themeId, appearanceMode);
+    notifyListeners();
   }
 
   static const voices = ['ash', 'ballad', 'coral', 'sage', 'verse'];
@@ -150,6 +179,8 @@ class SessionController extends ChangeNotifier {
   static const _kTurnUser = 'rtc_turn_user';
   static const _kTurnCred = 'rtc_turn_cred';
   static const _kFont = 'ui_font';
+  static const _kThemeId = 'ui_theme';
+  static const _kMode = 'ui_appearance_mode';
   static const _kHistory = 'session_history';
 
   void _readConfig(SharedPreferences p) {
@@ -174,6 +205,12 @@ class SessionController extends ChangeNotifier {
     turnUserController.text = p.getString(_kTurnUser) ?? '';
     turnCredController.text = p.getString(_kTurnCred) ?? '';
     font.value = AppFonts.normalize(p.getString(_kFont));
+    final savedTheme = p.getString(_kThemeId);
+    if (savedTheme != null && AppThemes.exists(savedTheme)) {
+      themeId = savedTheme;
+    }
+    appearanceMode = AppearanceModeLabel.fromName(p.getString(_kMode));
+    appearance.value = AppearanceState(themeId, appearanceMode);
   }
 
   /// Builds the optional extra ICE server list from the configured endpoint.
@@ -598,6 +635,7 @@ class SessionController extends ChangeNotifier {
     searchController.dispose();
     composerController.dispose();
     font.dispose();
+    appearance.dispose();
     super.dispose();
   }
 }
