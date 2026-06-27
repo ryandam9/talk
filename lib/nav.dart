@@ -460,8 +460,8 @@ class _StartButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Ink(
           decoration: BoxDecoration(
-            gradient: running ? null : AppColors.accentGradient,
-            color: running ? AppColors.surfaceAlt : null,
+            // Single solid accent fill (no gradient) when idle.
+            color: running ? AppColors.surfaceAlt : AppColors.cyan,
             borderRadius: BorderRadius.circular(12),
             border: running ? Border.all(color: AppColors.border) : null,
           ),

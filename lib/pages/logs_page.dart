@@ -630,7 +630,8 @@ class LogsPage extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    gradient: AppColors.accentGradient,
+                    // Single solid accent fill (no gradient).
+                    color: AppColors.cyan,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
