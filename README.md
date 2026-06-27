@@ -6,7 +6,7 @@ tool. It opens a live, two-way voice session with the OpenAI Realtime API over
 WebRTC: speak into your microphone, hear the model reply, and watch token
 usage, costs, transcripts and raw events update in real time.
 
-Targets **Android** and **Linux desktop**.
+Targets **Android**, **Linux desktop** and **macOS**.
 
 ## Features
 
@@ -73,6 +73,36 @@ dependencies:
 sudo apt-get install -y clang cmake ninja-build pkg-config \
   libgtk-3-dev liblzma-dev libpulse-dev
 flutter run -d linux
+```
+
+### macOS
+
+macOS desktop builds and runs out of the box — the microphone and network
+(client + server, the latter needed by WebRTC for ICE) entitlements are already
+set in `macos/Runner/DebugProfile.entitlements` and `Release.entitlements`.
+
+```bash
+flutter run -d macos
+```
+
+#### CocoaPods vs. Swift Package Manager
+
+The build uses **CocoaPods** by default, which is fully supported. You can
+optionally enable Flutter's Swift Package Manager integration:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+With SPM enabled the build is *hybrid*: plugins that ship a `Package.swift` use
+SPM, but `flutter_webrtc` has no SPM manifest yet, so it falls back to
+CocoaPods. You'll see a "does not support Swift Package Manager for macos"
+notice and `pod install` still runs — the app builds and behaves identically.
+Pure SPM (no CocoaPods) isn't possible until `flutter_webrtc` adds SPM support
+upstream. Revert to CocoaPods-only with:
+
+```bash
+flutter config --no-enable-swift-package-manager
 ```
 
 ## Testing
