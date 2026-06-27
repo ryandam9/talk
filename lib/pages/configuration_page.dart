@@ -21,6 +21,8 @@ class ConfigurationPage extends StatelessWidget {
             children: [
               _modelVoice(),
               const SizedBox(height: 24),
+              _appearance(),
+              const SizedBox(height: 24),
               _connection(),
             ],
           ),
@@ -35,7 +37,7 @@ class ConfigurationPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CardTitle(
+          CardTitle(
             icon: Icons.tune_rounded,
             title: 'AI Model & Voice',
             iconColor: AppColors.cyan,
@@ -58,7 +60,7 @@ class ConfigurationPage extends StatelessWidget {
           const SizedBox(height: 8),
           _TokenField(controller: c.tokenController),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Sent directly to Talk from this device and stored locally.',
             style: TextStyle(
               color: AppColors.textDim,
@@ -128,12 +130,48 @@ class ConfigurationPage extends StatelessWidget {
     );
   }
 
+  Widget _appearance() {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardTitle(
+            icon: Icons.palette_outlined,
+            title: 'Appearance',
+            iconColor: AppColors.cyan,
+          ),
+          const SizedBox(height: 20),
+          const SectionLabel('Mode'),
+          const SizedBox(height: 8),
+          _AppearanceModeSelector(
+            value: c.appearanceMode,
+            onChanged: c.setAppearanceMode,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Light and dark apply to the bird palettes. The default Talk theme '
+            'always stays dark.',
+            style: TextStyle(
+              color: AppColors.textDim,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SectionLabel('Theme'),
+          const SizedBox(height: 12),
+          _ThemePicker(selectedId: c.themeId, onSelected: c.setTheme),
+        ],
+      ),
+    );
+  }
+
   Widget _connection() {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CardTitle(
+          CardTitle(
             icon: Icons.dns_rounded,
             title: 'Connection',
             iconColor: AppColors.violet,
@@ -143,7 +181,7 @@ class ConfigurationPage extends StatelessWidget {
           const SizedBox(height: 8),
           _Field(controller: c.stunTurnController, hint: 'stun:host:port'),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Passed to the WebRTC peer connection. STUN works without '
             'credentials; TURN also needs the username & credential below.',
             style: TextStyle(
@@ -190,7 +228,7 @@ class ConfigurationPage extends StatelessWidget {
             onChanged: (v) => c.update(() => c.micSensitivity = v),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Tunes server voice-activity detection. Lower it if the model '
             'replies to background noise or silence; raise it if it misses '
             'soft speech.',
@@ -265,7 +303,7 @@ class ConfigurationPage extends StatelessWidget {
                   ? 'Live · ${t.codecLabel} · ${t.rttMs.round()}ms RTT · ${t.srtpCipher}'
                   : 'Not connected — codec, latency and encryption appear here '
                         'during a live session.',
-              style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+              style: TextStyle(color: AppColors.textDim, fontSize: 13),
             ),
           ),
         ],
@@ -279,7 +317,7 @@ class ConfigurationPage extends StatelessWidget {
         await c.reloadConfig();
         if (context.mounted) _snack(context, 'Changes discarded');
       },
-      child: const Text(
+      child: Text(
         'Discard Changes',
         style: TextStyle(color: AppColors.textDim, fontSize: 14),
       ),
@@ -297,7 +335,7 @@ class ConfigurationPage extends StatelessWidget {
         horizontal: compact ? 16 : 32,
         vertical: 14,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.sidebar,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -349,19 +387,13 @@ class _TokenFieldState extends State<_TokenField> {
       controller: widget.controller,
       obscureText: _obscure,
       cursorColor: AppColors.cyan,
-      style: AppFonts.mono(
-        const TextStyle(color: AppColors.text, fontSize: 14),
-      ),
+      style: AppFonts.mono(TextStyle(color: AppColors.text, fontSize: 14)),
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.surfaceAlt,
         hintText: 'sk-…',
-        hintStyle: const TextStyle(color: AppColors.textFaint, fontSize: 13.5),
-        prefixIcon: const Icon(
-          Icons.key_rounded,
-          size: 18,
-          color: AppColors.cyan,
-        ),
+        hintStyle: TextStyle(color: AppColors.textFaint, fontSize: 13.5),
+        prefixIcon: Icon(Icons.key_rounded, size: 18, color: AppColors.cyan),
         suffixIcon: IconButton(
           icon: Icon(
             _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
@@ -376,7 +408,7 @@ class _TokenFieldState extends State<_TokenField> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -417,15 +449,15 @@ class _Dropdown extends StatelessWidget {
           initialSelection: value,
           requestFocusOnTap: false,
           expandedInsets: EdgeInsets.zero,
-          trailingIcon: const Icon(
+          trailingIcon: Icon(
             Icons.keyboard_arrow_down_rounded,
             color: AppColors.textDim,
           ),
-          selectedTrailingIcon: const Icon(
+          selectedTrailingIcon: Icon(
             Icons.keyboard_arrow_up_rounded,
             color: AppColors.textDim,
           ),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
             color: AppColors.text,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -440,7 +472,7 @@ class _Dropdown extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -450,12 +482,12 @@ class _Dropdown extends StatelessWidget {
             ),
           ),
           menuStyle: MenuStyle(
-            backgroundColor: const WidgetStatePropertyAll(AppColors.surfaceAlt),
+            backgroundColor: WidgetStatePropertyAll(AppColors.surfaceAlt),
             surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
               ),
             ),
           ),
@@ -468,7 +500,7 @@ class _Dropdown extends StatelessWidget {
                 value: i,
                 label: display(i),
                 style: ButtonStyle(
-                  foregroundColor: const WidgetStatePropertyAll(AppColors.text),
+                  foregroundColor: WidgetStatePropertyAll(AppColors.text),
                   textStyle: const WidgetStatePropertyAll(
                     TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                   ),
@@ -501,19 +533,19 @@ class _Field extends StatelessWidget {
       minLines: obscure ? 1 : maxLines,
       obscureText: obscure,
       cursorColor: AppColors.cyan,
-      style: const TextStyle(color: AppColors.text, fontSize: 14),
+      style: TextStyle(color: AppColors.text, fontSize: 14),
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.surfaceAlt,
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textFaint, fontSize: 13.5),
+        hintStyle: TextStyle(color: AppColors.textFaint, fontSize: 13.5),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 13,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -558,7 +590,7 @@ class _ParamTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   if (onTap != null)
-                    const Icon(
+                    Icon(
                       Icons.unfold_more_rounded,
                       size: 14,
                       color: AppColors.textFaint,
@@ -568,7 +600,7 @@ class _ParamTile extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
@@ -614,9 +646,7 @@ class _SensitivitySelector extends StatelessWidget {
           overlayColor: WidgetStatePropertyAll(
             AppColors.cyan.withValues(alpha: 0.08),
           ),
-          side: const WidgetStatePropertyAll(
-            BorderSide(color: AppColors.border),
-          ),
+          side: WidgetStatePropertyAll(BorderSide(color: AppColors.border)),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
@@ -625,6 +655,167 @@ class _SensitivitySelector extends StatelessWidget {
           ),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(vertical: 12),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Light / Dark / System selector, styled to match the other segmented
+/// controls on the Configuration page.
+class _AppearanceModeSelector extends StatelessWidget {
+  const _AppearanceModeSelector({required this.value, required this.onChanged});
+
+  final AppearanceMode value;
+  final ValueChanged<AppearanceMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Color fg(Set<WidgetState> s) =>
+        s.contains(WidgetState.selected) ? AppColors.cyan : AppColors.textDim;
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<AppearanceMode>(
+        showSelectedIcon: false,
+        segments: [
+          for (final m in AppearanceMode.values)
+            ButtonSegment<AppearanceMode>(value: m, label: Text(m.label)),
+        ],
+        selected: {value},
+        onSelectionChanged: (sel) => onChanged(sel.first),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.cyan.withValues(alpha: 0.16)
+                : AppColors.surfaceAlt,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(fg),
+          overlayColor: WidgetStatePropertyAll(
+            AppColors.cyan.withValues(alpha: 0.08),
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: AppColors.border)),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 12),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A responsive grid of theme swatches. Tapping one applies it immediately so
+/// the whole dashboard re-skins live.
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker({required this.selectedId, required this.onSelected});
+
+  final String selectedId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        for (final theme in AppThemes.all)
+          _ThemeTile(
+            theme: theme,
+            selected: theme.id == selectedId,
+            onTap: () => onSelected(theme.id),
+          ),
+      ],
+    );
+  }
+}
+
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({
+    required this.theme,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppTheme theme;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 176,
+      child: Material(
+        color: selected
+            ? AppColors.cyan.withValues(alpha: 0.10)
+            : AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? AppColors.cyan : AppColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    for (final col in theme.swatches) ...[
+                      Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: col,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.border,
+                            width: 0.5,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    const Spacer(),
+                    if (selected)
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: AppColors.cyan,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  theme.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  theme.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textDim, fontSize: 11.5),
+                ),
+              ],
+            ),
           ),
         ),
       ),

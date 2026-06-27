@@ -34,7 +34,9 @@ void main() {
   });
 
   testWidgets('Navigates to the Settings page', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1440, 900);
+    // Tall viewport so the whole (lazily built) settings ListView — Model &
+    // Voice, Appearance and Connection cards — is laid out without scrolling.
+    tester.view.physicalSize = const Size(1440, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -48,6 +50,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('AI MODEL & VOICE'), findsOneWidget);
+    // Appearance (theme + light/dark) controls live on the Settings page.
+    expect(find.text('APPEARANCE'), findsOneWidget);
     expect(find.text('CONNECTION'), findsOneWidget);
     // The required API token field must be present on this page.
     expect(find.text('TALK API TOKEN'), findsOneWidget);

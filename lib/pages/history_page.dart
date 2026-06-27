@@ -116,7 +116,7 @@ class _HistoryPageState extends State<HistoryPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -148,7 +148,7 @@ class _HistoryPageState extends State<HistoryPage> {
             SizedBox(height: compact ? 16 : 22),
             if (!compact) ...[
               _tableHeader(),
-              const Divider(color: AppColors.border, height: 24),
+              Divider(color: AppColors.border, height: 24),
             ],
             for (var i = 0; i < c.history.length; i++) ...[
               compact
@@ -161,7 +161,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
             ],
             if (c.history.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Center(
                   child: Text(
@@ -240,7 +240,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     const SizedBox(height: 2),
                     Text(
                       '${_time(r.startedAt)} · ${_dur(r.duration)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textDim,
                         fontSize: 12.5,
                       ),
@@ -272,7 +272,7 @@ class _HistoryPageState extends State<HistoryPage> {
             'Cached ${fmtCompact(r.stats.cachedInputTokens)}\n'
             'Output — Audio ${fmtCompact(r.stats.audioOutputTokens)}, '
             'Text ${fmtCompact(r.stats.textOutputTokens)}',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textDim,
               fontSize: 12,
               height: 1.5,
@@ -296,7 +296,8 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _miniStat(String label, String value, {Color color = AppColors.text}) {
+  Widget _miniStat(String label, String value, {Color? color}) {
+    final c = color ?? AppColors.text;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -314,7 +315,7 @@ class _HistoryPageState extends State<HistoryPage> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: c,
             ),
           ),
         ],
@@ -323,9 +324,9 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _tableHeader() {
-    const style = AppText.label;
+    final style = AppText.label;
     return Row(
-      children: const [
+      children: [
         SizedBox(width: 40),
         Expanded(flex: 20, child: Text('DATE & TIME', style: style)),
         Expanded(flex: 12, child: Text('DURATION', style: style)),
@@ -378,10 +379,7 @@ class _HistoryPageState extends State<HistoryPage> {
               const SizedBox(height: 3),
               Text(
                 _time(r.startedAt),
-                style: const TextStyle(
-                  color: AppColors.textDim,
-                  fontSize: 12.5,
-                ),
+                style: TextStyle(color: AppColors.textDim, fontSize: 12.5),
               ),
             ],
           ),
@@ -474,10 +472,10 @@ class _HistoryPageState extends State<HistoryPage> {
               alignment: Alignment.centerLeft,
               child: Row(
                 children: [
-                  const Text('TOTAL COST  ', style: AppText.label),
+                  Text('TOTAL COST  ', style: AppText.label),
                   Text(
                     money(r.costs.totalCost),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.cyan,
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
@@ -496,7 +494,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final n = c.history.length;
     return Text(
       n == 0 ? 'No sessions' : 'Showing $n session${n == 1 ? '' : 's'}',
-      style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+      style: TextStyle(color: AppColors.textDim, fontSize: 13),
     );
   }
 
@@ -510,7 +508,7 @@ class _HistoryPageState extends State<HistoryPage> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -537,7 +535,7 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
           const SizedBox(height: 22),
           if (maxTokens == 0)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 'No usage in the past two weeks.',
@@ -583,10 +581,7 @@ class _HistoryPageState extends State<HistoryPage> {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
       const SizedBox(width: 7),
-      Text(
-        label,
-        style: const TextStyle(color: AppColors.textDim, fontSize: 12.5),
-      ),
+      Text(label, style: TextStyle(color: AppColors.textDim, fontSize: 12.5)),
     ],
   );
 
@@ -774,12 +769,12 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
               _tokens(r),
               const SizedBox(height: 10),
               const _ApproxCostNote(),
-              const Divider(color: AppColors.border, height: 32),
+              Divider(color: AppColors.border, height: 32),
               const SectionLabel('Transcript'),
               const SizedBox(height: 10),
               Flexible(
                 child: r.transcript.isEmpty
-                    ? const Text(
+                    ? Text(
                         'No transcript was recorded for this session.',
                         style: TextStyle(color: AppColors.textFaint),
                       )
@@ -850,7 +845,7 @@ class _SessionDetailsDialogState extends State<_SessionDetailsDialog> {
             const SizedBox(height: 2),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: AppColors.textDim),
+              style: TextStyle(fontSize: 11, color: AppColors.textDim),
             ),
           ],
         ),
@@ -960,7 +955,7 @@ class _ApproxCostNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: const [
+      children: [
         Icon(Icons.info_outline_rounded, size: 13, color: AppColors.textFaint),
         SizedBox(width: 6),
         Flexible(

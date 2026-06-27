@@ -160,7 +160,7 @@ class LiveSessionPage extends StatelessWidget {
                     ? '${fmtDuration(c.elapsed)} elapsed'
                     : 'No active session',
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+                style: TextStyle(color: AppColors.textDim, fontSize: 13),
               ),
             ),
           ],
@@ -284,7 +284,7 @@ class LiveSessionPage extends StatelessWidget {
           color: AppColors.textFaint.withValues(alpha: 0.6),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'Press Start to open a live voice session',
           style: TextStyle(color: AppColors.textDim, fontSize: 14),
         ),
@@ -327,14 +327,14 @@ class LiveSessionPage extends StatelessWidget {
             AppColors.cyan,
             t.rttMs / 200,
           ),
-          const Divider(color: AppColors.border, height: 18),
+          Divider(color: AppColors.border, height: 18),
           _telemetryRow(
             'Jitter Buffer',
             live ? '${t.jitterMs.round()}ms' : '—',
             AppColors.violet,
             t.jitterMs / 60,
           ),
-          const Divider(color: AppColors.border, height: 18),
+          Divider(color: AppColors.border, height: 18),
           _telemetryRow(
             'Packet Loss',
             live ? '${t.packetLoss.toStringAsFixed(2)}%' : '—',
@@ -355,7 +355,7 @@ class LiveSessionPage extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(color: AppColors.textDim, fontSize: 13.5),
+              style: TextStyle(color: AppColors.textDim, fontSize: 13.5),
             ),
             Text(
               value,
@@ -390,7 +390,7 @@ class LiveSessionPage extends StatelessWidget {
           CardTitle(
             icon: Icons.token_outlined,
             title: 'Token Usage',
-            trailing: const Icon(
+            trailing: Icon(
               Icons.storage_rounded,
               size: 16,
               color: AppColors.textFaint,
@@ -405,7 +405,7 @@ class LiveSessionPage extends StatelessWidget {
                 value: total,
                 builder: (v) => Text(
                   fmtCompact(v),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
                     color: AppColors.cyan,
@@ -414,7 +414,7 @@ class LiveSessionPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'tokens',
                 style: TextStyle(color: AppColors.textDim, fontSize: 13),
               ),
@@ -554,7 +554,7 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -576,7 +576,7 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
                 InkWell(
                   onTap: widget.onViewLogs,
                   borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -604,7 +604,7 @@ class _LiveTranscriptState extends State<_LiveTranscript> {
           const SizedBox(height: 14),
           Expanded(
             child: entries.isEmpty
-                ? const Align(
+                ? Align(
                     alignment: Alignment.topLeft,
                     child: Text(
                       'Transcript will appear here once the model responds.',
@@ -739,7 +739,7 @@ class _TranscriptClockState extends State<_TranscriptClock> {
         children: [
           TextSpan(
             text: date,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.text,
@@ -747,7 +747,7 @@ class _TranscriptClockState extends State<_TranscriptClock> {
           ),
           TextSpan(
             text: '   ·   $time',
-            style: const TextStyle(fontSize: 12, color: AppColors.textDim),
+            style: TextStyle(fontSize: 12, color: AppColors.textDim),
           ),
         ],
       ),

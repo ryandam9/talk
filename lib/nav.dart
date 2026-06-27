@@ -36,7 +36,7 @@ class Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 248,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.sidebar,
         border: Border(right: BorderSide(color: AppColors.border)),
       ),
@@ -73,7 +73,7 @@ class Sidebar extends StatelessWidget {
                             active: controller.isLive || controller.connecting,
                           ),
                           const SizedBox(width: 6),
-                          const Flexible(
+                          Flexible(
                             child: Text(
                               'AI AUDIO ENGINE',
                               overflow: TextOverflow.ellipsis,
@@ -88,7 +88,7 @@ class Sidebar extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'VAD Enabled',
                         style: TextStyle(
                           fontSize: 11,
@@ -119,7 +119,7 @@ class Sidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: _StartButton(controller: controller),
           ),
-          const Divider(color: AppColors.border, height: 1),
+          Divider(color: AppColors.border, height: 1),
           _SidebarTile(
             item: const NavItem(Icons.help_outline_rounded, 'Help', -1),
             active: false,
@@ -202,7 +202,7 @@ class _HelpDialog extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Talk is a dashboard for real-time voice conversations '
                         'with Talk’s Realtime models over a direct WebRTC '
                         'connection. Press Start to stream your microphone to '
@@ -250,6 +250,23 @@ class _HelpDialog extends StatelessWidget {
                         'Session Context',
                         'Background information or instructions handed to the '
                             'model at the start of every session.',
+                      ),
+                      const SizedBox(height: 14),
+                      _section(
+                        Icons.palette_outlined,
+                        'Appearance',
+                        AppColors.cyan,
+                      ),
+                      const SizedBox(height: 12),
+                      _item(
+                        'Mode',
+                        'Light, Dark or System. Applies to the bird palettes; '
+                            'the default Talk theme always stays dark.',
+                      ),
+                      _item(
+                        'Theme',
+                        'The dashboard colour palette — the original Talk look '
+                            'or one of the Australian-bird palettes.',
                       ),
                       const SizedBox(height: 14),
                       _section(
@@ -314,7 +331,7 @@ class _HelpDialog extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           title.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
@@ -333,7 +350,7 @@ class _HelpDialog extends StatelessWidget {
         children: [
           Text(
             name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: AppColors.text,
@@ -342,7 +359,7 @@ class _HelpDialog extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             desc,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: AppColors.textDim,
               height: 1.45,
@@ -498,7 +515,7 @@ class BottomNav extends StatelessWidget {
     var selected = sidebarItems.indexWhere((i) => i.page == current);
     if (selected < 0) selected = 0;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.sidebar,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -565,14 +582,14 @@ class TopBar extends StatelessWidget {
     final narrow = MediaQuery.sizeOf(context).width < 900;
     return Container(
       height: 64,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.topbar,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          const Text(
+          Text(
             'Talk',
             style: TextStyle(
               fontSize: 20,
@@ -639,16 +656,12 @@ class _SearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.search_rounded,
-            size: 18,
-            color: AppColors.textFaint,
-          ),
+          Icon(Icons.search_rounded, size: 18, color: AppColors.textFaint),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: controller.searchController,
-              style: const TextStyle(fontSize: 13, color: AppColors.text),
+              style: TextStyle(fontSize: 13, color: AppColors.text),
               cursorColor: AppColors.cyan,
               onChanged: (v) {
                 controller.setSearch(v);
@@ -659,7 +672,7 @@ class _SearchField extends StatelessWidget {
                   onNavigate(1);
                 }
               },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
                 hintText: 'Search transcripts & events…',
@@ -673,7 +686,7 @@ class _SearchField extends StatelessWidget {
                 controller.searchController.clear();
                 controller.setSearch('');
               },
-              child: const Icon(
+              child: Icon(
                 Icons.close_rounded,
                 size: 16,
                 color: AppColors.textDim,

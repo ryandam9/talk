@@ -51,7 +51,7 @@ class ConnectionWarning extends StatelessWidget {
               children: [
                 Text(
                   error.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.red,
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -60,7 +60,7 @@ class ConnectionWarning extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   error.message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 13,
                     height: 1.45,
@@ -97,7 +97,7 @@ class ConnectionWarning extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.red,
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -178,32 +178,34 @@ class CardTitle extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.iconColor = AppColors.cyan,
+    this.iconColor,
     this.trailing,
   });
   final IconData icon;
   final String title;
 
   /// Accent colour for the icon chip; lets each card carry its own hue.
-  final Color iconColor;
+  /// Defaults to the active theme's primary accent.
+  final Color? iconColor;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final ic = iconColor ?? AppColors.cyan;
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.14),
+            color: ic.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(9),
           ),
-          child: Icon(icon, size: 16, color: iconColor),
+          child: Icon(icon, size: 16, color: ic),
         ),
         const SizedBox(width: 11),
         Text(
           title.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
@@ -278,7 +280,7 @@ class PrimaryButton extends StatelessWidget {
       label,
       overflow: expand ? TextOverflow.ellipsis : TextOverflow.clip,
       softWrap: false,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.red,
         fontWeight: FontWeight.w700,
         fontSize: 14,
@@ -401,18 +403,19 @@ class MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.sub,
-    this.valueColor = AppColors.text,
+    this.valueColor,
     this.delta,
   });
 
   final String label;
   final String value;
   final String? sub;
-  final Color valueColor;
+  final Color? valueColor;
   final String? delta;
 
   @override
   Widget build(BuildContext context) {
+    final vc = valueColor ?? AppColors.text;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +431,7 @@ class MetricCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
-                  color: valueColor,
+                  color: vc,
                   letterSpacing: -1,
                 ),
               ),
@@ -436,7 +439,7 @@ class MetricCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   delta!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.green,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -449,7 +452,7 @@ class MetricCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               sub!,
-              style: const TextStyle(color: AppColors.textDim, fontSize: 12),
+              style: TextStyle(color: AppColors.textDim, fontSize: 12),
             ),
           ],
         ],
@@ -465,13 +468,15 @@ class Waveform extends StatefulWidget {
     super.key,
     required this.levels,
     required this.active,
-    this.color = AppColors.cyan,
+    this.color,
     this.height = 120,
   });
 
   final List<double> levels;
   final bool active;
-  final Color color;
+
+  /// Base waveform colour; defaults to the active theme's primary accent.
+  final Color? color;
   final double height;
 
   @override
@@ -503,7 +508,7 @@ class _WaveformState extends State<Waveform>
             levels: widget.levels,
             t: _c.value,
             active: widget.active,
-            color: widget.color,
+            color: widget.color ?? AppColors.cyan,
           ),
         ),
       ),

@@ -123,7 +123,7 @@ class _EventsPageState extends State<EventsPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Live JSON events streamed over the Talk Realtime data '
                 'channel, newest first.',
                 style: TextStyle(color: AppColors.textDim, fontSize: 13.5),
@@ -176,7 +176,7 @@ class _EventsPageState extends State<EventsPage> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.filter_alt_outlined,
                   size: 16,
                   color: AppColors.textFaint,
@@ -186,9 +186,9 @@ class _EventsPageState extends State<EventsPage> {
                   child: TextField(
                     controller: _filterController,
                     onChanged: (v) => setState(() => _filter = v),
-                    style: const TextStyle(fontSize: 13, color: AppColors.text),
+                    style: TextStyle(fontSize: 13, color: AppColors.text),
                     cursorColor: AppColors.cyan,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isCollapsed: true,
                       border: InputBorder.none,
                       hintText: 'Filter by event type or contents…',
@@ -205,7 +205,7 @@ class _EventsPageState extends State<EventsPage> {
                       _filterController.clear();
                       setState(() => _filter = '');
                     },
-                    child: const Icon(
+                    child: Icon(
                       Icons.close_rounded,
                       size: 16,
                       color: AppColors.textDim,
@@ -218,7 +218,7 @@ class _EventsPageState extends State<EventsPage> {
         const SizedBox(width: 14),
         Text(
           '$shown event${shown == 1 ? '' : 's'}',
-          style: const TextStyle(color: AppColors.textDim, fontSize: 13),
+          style: TextStyle(color: AppColors.textDim, fontSize: 13),
         ),
       ],
     );
@@ -240,7 +240,7 @@ class _EventsPageState extends State<EventsPage> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Start a session — every JSON event the Realtime API sends back '
             'will stream in here as it arrives.',
             textAlign: TextAlign.center,
@@ -264,7 +264,7 @@ class _EventsPageState extends State<EventsPage> {
           const SizedBox(height: 14),
           Text(
             'No events match "$query".',
-            style: const TextStyle(color: AppColors.textDim, fontSize: 14),
+            style: TextStyle(color: AppColors.textDim, fontSize: 14),
           ),
         ],
       ),
@@ -333,7 +333,7 @@ class _EventTileState extends State<_EventTile> {
                       child: Text(
                         '#${widget.seq}',
                         style: AppFonts.mono(
-                          const TextStyle(
+                          TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textFaint,
@@ -359,7 +359,7 @@ class _EventTileState extends State<_EventTile> {
                     Text(
                       _time(e.timestamp),
                       style: AppFonts.mono(
-                        const TextStyle(fontSize: 12, color: AppColors.textDim),
+                        TextStyle(fontSize: 12, color: AppColors.textDim),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -376,7 +376,7 @@ class _EventTileState extends State<_EventTile> {
             ),
           ),
           if (_open) ...[
-            const Divider(color: AppColors.border, height: 1),
+            Divider(color: AppColors.border, height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
@@ -384,7 +384,7 @@ class _EventTileState extends State<_EventTile> {
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         'JSON PAYLOAD',
                         style: TextStyle(
                           color: AppColors.textFaint,
@@ -399,7 +399,7 @@ class _EventTileState extends State<_EventTile> {
                         onTap: () {
                           Clipboard.setData(ClipboardData(text: e.body));
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text('Event JSON copied'),
                               backgroundColor: AppColors.surfaceAlt,
                               behavior: SnackBarBehavior.floating,
@@ -407,7 +407,7 @@ class _EventTileState extends State<_EventTile> {
                             ),
                           );
                         },
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
@@ -447,7 +447,7 @@ class _EventTileState extends State<_EventTile> {
                     child: SelectableText(
                       e.body,
                       style: AppFonts.mono(
-                        const TextStyle(
+                        TextStyle(
                           fontSize: 12.5,
                           height: 1.45,
                           color: AppColors.text,
