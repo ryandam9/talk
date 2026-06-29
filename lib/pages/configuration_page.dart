@@ -712,25 +712,46 @@ class _AppearanceModeSelector extends StatelessWidget {
 
 /// A responsive grid of theme swatches. Tapping one applies it immediately so
 /// the whole dashboard re-skins live.
+///
+/// Tiles stretch to evenly fill each row: the picker fits as many columns of at
+/// least [_minTileWidth] as the available width allows, then divides the
+/// remaining space among them. This keeps a single full-width column on phones
+/// (instead of stubby fixed-width cards with dead space) and a tidy multi-column
+/// grid on wider screens.
 class _ThemePicker extends StatelessWidget {
   const _ThemePicker({required this.selectedId, required this.onSelected});
 
   final String selectedId;
   final ValueChanged<String> onSelected;
 
+  static const double _spacing = 12;
+  static const double _minTileWidth = 176;
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        for (final theme in AppThemes.all)
-          _ThemeTile(
-            theme: theme,
-            selected: theme.id == selectedId,
-            onTap: () => onSelected(theme.id),
-          ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        final columns = (available + _spacing) ~/ (_minTileWidth + _spacing);
+        final cols = columns < 1 ? 1 : columns;
+        final tileWidth = (available - _spacing * (cols - 1)) / cols;
+
+        return Wrap(
+          spacing: _spacing,
+          runSpacing: _spacing,
+          children: [
+            for (final theme in AppThemes.all)
+              SizedBox(
+                width: tileWidth,
+                child: _ThemeTile(
+                  theme: theme,
+                  selected: theme.id == selectedId,
+                  onTap: () => onSelected(theme.id),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -748,74 +769,68 @@ class _ThemeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 176,
-      child: Material(
-        color: selected
-            ? AppColors.cyan.withValues(alpha: 0.10)
-            : AppColors.surfaceAlt,
+    return Material(
+      color: selected
+          ? AppColors.cyan.withValues(alpha: 0.10)
+          : AppColors.surfaceAlt,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected ? AppColors.cyan : AppColors.border,
-                width: selected ? 1.5 : 1,
-              ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? AppColors.cyan : AppColors.border,
+              width: selected ? 1.5 : 1,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    for (final col in theme.swatches) ...[
-                      Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: col,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.border,
-                            width: 0.5,
-                          ),
-                        ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  for (final col in theme.swatches) ...[
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: col,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.border, width: 0.5),
                       ),
-                      const SizedBox(width: 6),
-                    ],
-                    const Spacer(),
-                    if (selected)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        size: 16,
-                        color: AppColors.cyan,
-                      ),
+                    ),
+                    const SizedBox(width: 6),
                   ],
+                  const Spacer(),
+                  if (selected)
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: AppColors.cyan,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                theme.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  theme.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  theme.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textDim, fontSize: 11.5),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                theme.description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.textDim, fontSize: 11.5),
+              ),
+            ],
           ),
         ),
       ),
